@@ -6,7 +6,7 @@ The simplest way of simply using YOLOv8 directly in a Python environment.
         ```python
         from ultralytics import YOLO
 
-        model = YOLO("yolov8n.pt") # pass any model type
+        model = YOLO("yolov8n.pt")  # pass any model type
         model.train(epochs=5)
         ```
 
@@ -51,14 +51,15 @@ The simplest way of simply using YOLOv8 directly in a Python environment.
 
     === "From source"
         ```python
-        from ultralytics import YOLO
-        from PIL import Image
         import cv2
+        from PIL import Image
+
+        from ultralytics import YOLO
 
         model = YOLO("model.pt")
         # accepts all formats - image/dir/Path/URL/video/PIL/ndarray. 0 for webcam
         results = model.predict(source="0")
-        results = model.predict(source="folder", show=True) # Display preds. Accepts all YOLO predict arguments
+        results = model.predict(source="folder", show=True)  # Display preds. Accepts all YOLO predict arguments
 
         # from PIL
         im1 = Image.open("bus.jpg")
@@ -75,7 +76,7 @@ The simplest way of simply using YOLOv8 directly in a Python environment.
     === "Results usage"
         ```python
         # results would be a list of Results object including all the predictions by default
-        # but be careful as it could occupy a lot memory when there're many images, 
+        # but be careful as it could occupy a lot memory when there're many images,
         # especially the task is segmentation.
         # 1. return as a list
         results = model.predict(source="folder")
@@ -86,21 +87,21 @@ The simplest way of simply using YOLOv8 directly in a Python environment.
 
         for result in results:
             # detection
-            result.boxes.xyxy   # box with xyxy format, (N, 4)
-            result.boxes.xywh   # box with xywh format, (N, 4)
+            result.boxes.xyxy  # box with xyxy format, (N, 4)
+            result.boxes.xywh  # box with xywh format, (N, 4)
             result.boxes.xyxyn  # box with xyxy format but normalized, (N, 4)
             result.boxes.xywhn  # box with xywh format but normalized, (N, 4)
-            result.boxes.conf   # confidence score, (N, 1)
-            result.boxes.cls    # cls, (N, 1)
+            result.boxes.conf  # confidence score, (N, 1)
+            result.boxes.cls  # cls, (N, 1)
 
             # segmentation
-            result.masks.masks     # masks, (N, H, W)
+            result.masks.masks  # masks, (N, H, W)
             result.masks.segments  # bounding coordinates of masks, List[segment] * N
 
             # classification
-            result.probs     # cls prob, (num_class, )
+            result.probs  # cls prob, (num_class, )
 
-        # Each result is composed of torch.Tensor by default, 
+        # Each result is composed of torch.Tensor by default,
         # in which you can easily use following functionality:
         result = result.cuda()
         result = result.cpu()
@@ -118,7 +119,6 @@ The simplest way of simply using YOLOv8 directly in a Python environment.
         model.fuse()  
         model.info(verbose=True)  # Print model information
         model.export(format=)  # TODO: 
-
         ```
     === "Deployment"
 

@@ -9,10 +9,10 @@ predictor's call method.
     ```python
     inputs = [img, img]  # list of np arrays
     results = model(inputs)  # List of Results objects
-    
+
     for result in results:
         boxes = result.boxes  # Boxes object for bbox outputs
-        masks = result.masks  # Masks object for segmenation masks outputs
+        masks = result.masks  # Masks object for segmentation masks outputs
         probs = result.probs  # Class probabilities for classification outputs
     ```
     
@@ -21,10 +21,10 @@ predictor's call method.
     ```python
     inputs = [img, img]  # list of numpy arrays
     results = model(inputs, stream=True)  # generator of Results objects
-    
+
     for r in results:
         boxes = r.boxes  # Boxes object for bbox outputs
-        masks = r.masks  # Masks object for segmenation masks outputs
+        masks = r.masks  # Masks object for segmentation masks outputs
         probs = r.probs  # Class probabilities for classification outputs
     ```
 
@@ -81,7 +81,7 @@ operations are cached, which means they're only calculated once per object and t
 results = model(inputs)
 boxes = results[0].boxes
 box = boxes[0]  # returns one box
-box.xyxy 
+box.xyxy
 ```
 
 - Properties and conversions
@@ -104,7 +104,7 @@ boxes.data  # raw bboxes tensor, (N, 6) or boxes.boxes .
 results = model(inputs)
 masks = results[0].masks  # Masks object
 masks.segments  # bounding coordinates of masks, List[segment] * N
-masks.data  # raw masks tensor, (N, H, W) or masks.masks 
+masks.data  # raw masks tensor, (N, H, W) or masks.masks
 ```
 
 ### probs
