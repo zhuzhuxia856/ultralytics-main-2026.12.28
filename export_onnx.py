@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding:utf-8 -*-
 import argparse
 import json
 import logging
@@ -11,7 +10,7 @@ from io import BytesIO
 from pathlib import Path
 
 import torch
-import torch.nn as nn
+from torch import nn
 
 warnings.filterwarnings("ignore")
 
@@ -48,7 +47,7 @@ except ImportError:
 
 
 class DetectV8(nn.Module):
-    """YOLOv8 Detect head for detection models"""
+    """YOLOv8 Detect head for detection models."""
 
     dynamic = False  # force grid reconstruction
     export = False  # export mode
@@ -60,9 +59,7 @@ class DetectV8(nn.Module):
         super().__init__()
         self.nc = old_detect.nc  # number of classes
         self.nl = old_detect.nl  # number of detection layers
-        self.reg_max = (
-            old_detect.reg_max
-        )  # DFL channels (ch[0] // 16 to scale 4/8/12/16/20 for n/s/m/l/x)
+        self.reg_max = old_detect.reg_max  # DFL channels (ch[0] // 16 to scale 4/8/12/16/20 for n/s/m/l/x)
         self.no = old_detect.no  # number of outputs per anchor
         self.stride = old_detect.stride  # strides computed during build
 
@@ -78,9 +75,7 @@ class DetectV8(nn.Module):
         for i in range(self.nl):
             x[i] = torch.cat((self.cv2[i](x[i]), self.cv3[i](x[i])), 1)
 
-        box, cls = torch.cat([xi.view(shape[0], self.no, -1) for xi in x], 2).split(
-            (self.reg_max * 4, self.nc), 1
-        )
+        box, cls = torch.cat([xi.view(shape[0], self.no, -1) for xi in x], 2).split((self.reg_max * 4, self.nc), 1)
         box = self.dfl(box)
         cls_output = cls.sigmoid()
         # Get the max
@@ -92,9 +87,7 @@ class DetectV8(nn.Module):
         start, end = 0, 0
         for i, xi in enumerate(x):
             end += xi.shape[-2] * xi.shape[-1]
-            outputs.append(
-                y[:, :, start:end].view(xi.shape[0], -1, xi.shape[-2], xi.shape[-1])
-            )
+            outputs.append(y[:, :, start:end].view(xi.shape[0], -1, xi.shape[-2], xi.shape[-1]))
             start += xi.shape[-2] * xi.shape[-1]
 
         return outputs
@@ -105,9 +98,7 @@ class DetectV8(nn.Module):
 
         for a, b, s in zip(m.cv2, m.cv3, m.stride):  # from
             a[-1].bias.data[:] = 1.0  # box
-            b[-1].bias.data[: m.nc] = math.log(
-                5 / m.nc / (640 / s) ** 2
-            )  # cls (.01 objects, 80 classes, 640 img)
+            b[-1].bias.data[: m.nc] = math.log(5 / m.nc / (640 / s) ** 2)  # cls (.01 objects, 80 classes, 640 img)
 
 
 def parse_args():
@@ -123,7 +114,7 @@ def parse_args():
         type=Path,
         required=False,
         help="weights path",
-        default="shudianxianzong_best.pt"
+        default="shudianxianzong_best.pt",
     )
     parser.add_argument(
         "-imgsz",
@@ -197,15 +188,11 @@ def export(input_model, img_size, output_model, opset, **kwargs):
     device = select_device("cpu")
     # load FP32 model
     model = attempt_load_weights(input_model, device=device, inplace=True, fuse=True)
-    labels = (
-        model.module.names if hasattr(model, "module") else model.names
-    )  # get class names
+    labels = model.module.names if hasattr(model, "module") else model.names  # get class names
     labels = labels if isinstance(labels, list) else list(labels.values())
 
     # check num classes and labels
-    assert model.nc == len(
-        labels
-    ), f"Model class count {model.nc} != len(names) {len(labels)}"
+    assert model.nc == len(labels), f"Model class count {model.nc} != len(names) {len(labels)}"
 
     # Replace with the custom Detection Head
     if isinstance(model.model[-1], (Detect)):
@@ -218,14 +205,14 @@ def export(input_model, img_size, output_model, opset, **kwargs):
 
     model.eval()
 
-    y = model(img)  # dry runs
+    model(img)  # dry runs
 
     # ONNX export
     try:
         import onnx
 
         print()
-        logging.info("Starting ONNX export with onnx %s..." % onnx.__version__)
+        logging.info(f"Starting ONNX export with onnx {onnx.__version__}...")
         output_list = ["output%s_yolov6r2" % (i + 1) for i in range(num_branches)]
         with BytesIO() as f:
             torch.onnx.export(
@@ -261,7 +248,7 @@ def export(input_model, img_size, output_model, opset, **kwargs):
             logging.exception("Simplifier failure")
 
         onnx.save(onnx_model, output_model)
-        logging.info("ONNX export success, saved as:\n\t%s" % output_model)
+        logging.info(f"ONNX export success, saved as:\n\t{output_model}")
 
     except Exception:
         logging.exception("ONNX export failure")
@@ -270,10 +257,10 @@ def export(input_model, img_size, output_model, opset, **kwargs):
     anchors = []
 
     # generate masks
-    masks = dict()
+    masks = {}
 
-    logging.info("anchors:\n\t%s" % anchors)
-    logging.info("anchor_masks:\n\t%s" % masks)
+    logging.info(f"anchors:\n\t{anchors}")
+    logging.info(f"anchor_masks:\n\t{masks}")
     export_json = output_model.with_suffix(".json")
     export_json.write_text(
         json.dumps(
@@ -296,7 +283,7 @@ def export(input_model, img_size, output_model, opset, **kwargs):
             indent=4,
         )
     )
-    logging.info("Anchors data export success, saved as:\n\t%s" % export_json)
+    logging.info(f"Anchors data export success, saved as:\n\t{export_json}")
 
     # Finish
     logging.info("Export complete (%.2fs).\n" % (time.time() - t))
@@ -341,7 +328,6 @@ def convert(convert_tool, output_model, shaves, output_dir, name, **kwargs):
     elif convert_tool == "docker":
         import docker
 
-
         export_dir = Path("/io").joinpath(export_dir.name)
         export_xml = export_dir.joinpath(name + ".xml")
         export_blob = export_dir.joinpath(name + ".blob")
@@ -363,28 +349,22 @@ def convert(convert_tool, output_model, shaves, output_dir, name, **kwargs):
 
         # OpenVINO export
         logging.info("Starting to export OpenVINO...")
-        OpenVINO_cmd = (
-            "mo --input_model %s --output_dir %s --data_type FP16 --scale 255 --reverse_input_channel"
-            % (output_model, export_dir)
-        )
+        OpenVINO_cmd = f"mo --input_model {output_model} --output_dir {export_dir} --data_type FP16 --scale 255 --reverse_input_channel"
         try:
             sp.check_output(OpenVINO_cmd, shell=True)
-            logging.info("OpenVINO export success, saved as %s" % export_dir)
+            logging.info(f"OpenVINO export success, saved as {export_dir}")
         except sp.CalledProcessError:
             logging.exception("")
             logging.warning("OpenVINO export failure!")
-            logging.warning(
-                "By the way, you can try to export OpenVINO use:\n\t%s" % OpenVINO_cmd
-            )
+            logging.warning(f"By the way, you can try to export OpenVINO use:\n\t{OpenVINO_cmd}")
 
         # OAK Blob export
         logging.info("Then you can try to export blob use:")
         blob_cmd = (
             "echo 'MYRIAD_ENABLE_MX_BOOT ON' | tee /tmp/myriad.conf"
-            + "compile_tool -m %s -o %s -ip U8 -d MYRIAD -VPU_NUMBER_OF_SHAVES %s -VPU_NUMBER_OF_CMX_SLICES %s -c /tmp/myriad.conf"
-            % (export_xml, export_blob, shaves, shaves)
+            + f"compile_tool -m {export_xml} -o {export_blob} -ip U8 -d MYRIAD -VPU_NUMBER_OF_SHAVES {shaves} -VPU_NUMBER_OF_CMX_SLICES {shaves} -c /tmp/myriad.conf"
         )
-        logging.info("%s" % blob_cmd)
+        logging.info(f"{blob_cmd}")
 
         logging.info(
             "compile_tool maybe in the path: /opt/intel/openvino/tools/compile_tool/compile_tool, if you install openvino 2022.1 with apt"

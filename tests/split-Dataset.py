@@ -1,6 +1,6 @@
-import shutil
-import random
 import os
+import random
+import shutil
 
 
 # 检查文件夹是否存在
@@ -12,16 +12,16 @@ def mkdir(path):
 def split(image_dir, txt_dir, save_dir):
     # 创建文件夹
     mkdir(save_dir)
-    images_dir = os.path.join(save_dir, 'images')
-    labels_dir = os.path.join(save_dir, 'labels')
+    images_dir = os.path.join(save_dir, "images")
+    labels_dir = os.path.join(save_dir, "labels")
 
-    img_train_path = os.path.join(images_dir, 'train')
-    img_test_path = os.path.join(images_dir, 'test')
-    img_val_path = os.path.join(images_dir, 'val')
+    img_train_path = os.path.join(images_dir, "train")
+    img_test_path = os.path.join(images_dir, "test")
+    img_val_path = os.path.join(images_dir, "val")
 
-    label_train_path = os.path.join(labels_dir, 'train')
-    label_test_path = os.path.join(labels_dir, 'test')
-    label_val_path = os.path.join(labels_dir, 'val')
+    label_train_path = os.path.join(labels_dir, "train")
+    label_test_path = os.path.join(labels_dir, "test")
+    label_val_path = os.path.join(labels_dir, "val")
 
     mkdir(images_dir)
     mkdir(labels_dir)
@@ -35,7 +35,6 @@ def split(image_dir, txt_dir, save_dir):
     # 数据集划分比例，训练集75%，验证集15%，测试集15%，按需修改
     train_percent = 0.8
     val_percent = 0.1
-    test_percent = 0.1
 
     total_txt = os.listdir(txt_dir)
     num_txt = len(total_txt)
@@ -43,7 +42,7 @@ def split(image_dir, txt_dir, save_dir):
 
     num_train = int(num_txt * train_percent)
     num_val = int(num_txt * val_percent)
-    num_test = num_txt - num_train - num_val
+    num_txt - num_train - num_val
 
     train = random.sample(list_all_txt, num_train)
     # 在全部数据集中取出train
@@ -51,33 +50,33 @@ def split(image_dir, txt_dir, save_dir):
     # 再从val_test取出num_val个元素，val_test剩下的元素就是test
     val = random.sample(val_test, num_val)
 
-    print("训练集数目：{}, 验证集数目：{},测试集数目：{}".format(len(train), len(val), len(val_test) - len(val)))
+    print(f"训练集数目：{len(train)}, 验证集数目：{len(val)},测试集数目：{len(val_test) - len(val)}")
     for i in list_all_txt:
         name = total_txt[i][:-4]
 
-        srcImage = os.path.join(image_dir, name + '.jpg')
-        srcLabel = os.path.join(txt_dir, name + '.txt')
+        srcImage = os.path.join(image_dir, name + ".jpg")
+        srcLabel = os.path.join(txt_dir, name + ".txt")
 
         if i in train:
-            dst_train_Image = os.path.join(img_train_path, name + '.jpg')
-            dst_train_Label = os.path.join(label_train_path, name + '.txt')
+            dst_train_Image = os.path.join(img_train_path, name + ".jpg")
+            dst_train_Label = os.path.join(label_train_path, name + ".txt")
             shutil.copyfile(srcImage, dst_train_Image)
             shutil.copyfile(srcLabel, dst_train_Label)
         elif i in val:
-            dst_val_Image = os.path.join(img_val_path, name + '.jpg')
-            dst_val_Label = os.path.join(label_val_path, name + '.txt')
+            dst_val_Image = os.path.join(img_val_path, name + ".jpg")
+            dst_val_Label = os.path.join(label_val_path, name + ".txt")
             shutil.copyfile(srcImage, dst_val_Image)
             shutil.copyfile(srcLabel, dst_val_Label)
         else:
-            dst_test_Image = os.path.join(img_test_path, name + '.jpg')
-            dst_test_Label = os.path.join(label_test_path, name + '.txt')
+            dst_test_Image = os.path.join(img_test_path, name + ".jpg")
+            dst_test_Label = os.path.join(label_test_path, name + ".txt")
             shutil.copyfile(srcImage, dst_test_Image)
             shutil.copyfile(srcLabel, dst_test_Label)
 
 
-if __name__ == '__main__':
-    image_dir = 'D:\\ultralytics-main\\segmentation-dataset\\images'
-    txt_dir = 'D:\\ultralytics-main\\segmentation-dataset\\txt'
-    save_dir = 'D:\\ultralytics-main\\segmentation-dataset\\dataset'
+if __name__ == "__main__":
+    image_dir = "D:\\ultralytics-main\\segmentation-dataset\\images"
+    txt_dir = "D:\\ultralytics-main\\segmentation-dataset\\txt"
+    save_dir = "D:\\ultralytics-main\\segmentation-dataset\\dataset"
 
     split(image_dir, txt_dir, save_dir)

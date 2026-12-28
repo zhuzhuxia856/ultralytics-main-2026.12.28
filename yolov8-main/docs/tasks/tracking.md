@@ -22,24 +22,23 @@ Use a trained YOLOv8n/YOLOv8n-seg model to run tracker on video streams.
     
         ```python
         from ultralytics import YOLO
-        
+
         # Load a model
         model = YOLO("yolov8n.pt")  # load an official detection model
         model = YOLO("yolov8n-seg.pt")  # load an official segmentation model
         model = YOLO("path/to/best.pt")  # load a custom model
-        
+
         # Track with the model
-        results = model.track(source="https://youtu.be/Zgi9g1ksQHc", show=True) 
-        results = model.track(source="https://youtu.be/Zgi9g1ksQHc", show=True, tracker="bytetrack.yaml") 
+        results = model.track(source="https://youtu.be/Zgi9g1ksQHc", show=True)
+        results = model.track(source="https://youtu.be/Zgi9g1ksQHc", show=True, tracker="bytetrack.yaml")
         ```
     === "CLI"
     
         ```bash
-        yolo track model=yolov8n.pt source="https://youtu.be/Zgi9g1ksQHc"  # official detection model
-        yolo track model=yolov8n-seg.pt source=...   # official segmentation model
-        yolo track model=path/to/best.pt source=...  # custom model
-        yolo track model=path/to/best.pt  tracker="bytetrack.yaml" # bytetrack tracker
-
+        yolo track model=yolov8n.pt source="https://youtu.be/Zgi9g1ksQHc" # official detection model
+        yolo track model=yolov8n-seg.pt source=...                        # official segmentation model
+        yolo track model=path/to/best.pt source=...                       # custom model
+        yolo track model=path/to/best.pt tracker="bytetrack.yaml"         # bytetrack tracker
         ```
 
 As in the above usage, we support both the detection and segmentation models for tracking and the only thing you need to
@@ -57,15 +56,14 @@ to [predict page](https://docs.ultralytics.com/cfg/#prediction).
     
         ```python
         from ultralytics import YOLO
-        
+
         model = YOLO("yolov8n.pt")
-        results = model.track(source="https://youtu.be/Zgi9g1ksQHc", conf=0.3, iou=0.5, show=True) 
+        results = model.track(source="https://youtu.be/Zgi9g1ksQHc", conf=0.3, iou=0.5, show=True)
         ```
     === "CLI"
     
         ```bash
         yolo track model=yolov8n.pt source="https://youtu.be/Zgi9g1ksQHc" conf=0.3, iou=0.5 show
-
         ```
 
 ### Tracker
@@ -79,15 +77,14 @@ any configurations(expect the `tracker_type`) you need to.
     
         ```python
         from ultralytics import YOLO
-        
+
         model = YOLO("yolov8n.pt")
-        results = model.track(source="https://youtu.be/Zgi9g1ksQHc", tracker='custom_tracker.yaml') 
+        results = model.track(source="https://youtu.be/Zgi9g1ksQHc", tracker="custom_tracker.yaml")
         ```
     === "CLI"
     
         ```bash
         yolo track model=yolov8n.pt source="https://youtu.be/Zgi9g1ksQHc" tracker='custom_tracker.yaml'
-
         ```
 
 Please refer to [ultralytics/tracker/cfg](https://github.com/ultralytics/ultralytics/tree/main/ultralytics/tracker/cfg)
