@@ -24,11 +24,11 @@ the [Configuration](../cfg.md) page.
     
         ```python
         from ultralytics import YOLO
-        
+
         # Load a model
         model = YOLO("yolov8n.yaml")  # build a new model from scratch
         model = YOLO("yolov8n.pt")  # load a pretrained model (recommended for training)
-        
+
         # Train the model
         model.train(data="coco128.yaml", epochs=100, imgsz=640)
         ```
@@ -49,23 +49,23 @@ training `data` and arguments as model attributes.
     
         ```python
         from ultralytics import YOLO
-        
+
         # Load a model
         model = YOLO("yolov8n.pt")  # load an official model
         model = YOLO("path/to/best.pt")  # load a custom model
-        
+
         # Validate the model
         metrics = model.val()  # no arguments needed, dataset and settings remembered
-        metrics.box.map    # map50-95
+        metrics.box.map  # map50-95
         metrics.box.map50  # map50
         metrics.box.map75  # map75
-        metrics.box.maps   # a list contains map50-95 of each category
+        metrics.box.maps  # a list contains map50-95 of each category
         ```
     === "CLI"
     
         ```bash
-        yolo detect val model=yolov8n.pt  # val official model
-        yolo detect val model=path/to/best.pt  # val custom model
+        yolo detect val model=yolov8n.pt      # val official model
+        yolo detect val model=path/to/best.pt # val custom model
         ```
 
 ## Predict
@@ -78,19 +78,19 @@ Use a trained YOLOv8n model to run predictions on images.
     
         ```python
         from ultralytics import YOLO
-        
+
         # Load a model
         model = YOLO("yolov8n.pt")  # load an official model
         model = YOLO("path/to/best.pt")  # load a custom model
-        
+
         # Predict with the model
         results = model("https://ultralytics.com/images/bus.jpg")  # predict on an image
         ```
     === "CLI"
     
         ```bash
-        yolo detect predict model=yolov8n.pt source="https://ultralytics.com/images/bus.jpg"  # predict with official model
-        yolo detect predict model=path/to/best.pt source="https://ultralytics.com/images/bus.jpg"  # predict with custom model
+        yolo detect predict model=yolov8n.pt source="https://ultralytics.com/images/bus.jpg"      # predict with official model
+        yolo detect predict model=path/to/best.pt source="https://ultralytics.com/images/bus.jpg" # predict with custom model
         ```
 
 Read more details of `predict` in our [Predict](https://docs.ultralytics.com/predict/) page.
@@ -105,19 +105,19 @@ Export a YOLOv8n model to a different format like ONNX, CoreML, etc.
     
         ```python
         from ultralytics import YOLO
-        
+
         # Load a model
         model = YOLO("yolov8n.pt")  # load an official model
         model = YOLO("path/to/best.pt")  # load a custom trained
-        
+
         # Export the model
         model.export(format="onnx")
         ```
     === "CLI"
     
         ```bash
-        yolo export model=yolov8n.pt format=onnx  # export official model
-        yolo export model=path/to/best.pt format=onnx  # export custom trained model
+        yolo export model=yolov8n.pt format=onnx      # export official model
+        yolo export model=path/to/best.pt format=onnx # export custom trained model
         ```
 
 Available YOLOv8 export formats include:
