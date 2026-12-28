@@ -18,7 +18,6 @@ for ext in img_exts:
 orphan_labels = []
 
 for txt in labels_dir.rglob("*.txt"):
-
     # 跳过 classes.txt
     if txt.name == "classes.txt":
         continue
