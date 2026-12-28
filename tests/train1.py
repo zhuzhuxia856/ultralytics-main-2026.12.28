@@ -1,4 +1,4 @@
-﻿import os
+import os
 import warnings
 from pathlib import Path
 
@@ -9,7 +9,6 @@ os.environ.setdefault("YOLO_CONFIG_DIR", str(ROOT / ".ultralytics"))
 Path(os.environ["YOLO_CONFIG_DIR"]).mkdir(parents=True, exist_ok=True)
 
 from ultralytics import YOLO
-
 
 if __name__ == "__main__":
     model_yaml = ROOT / "ultralytics" / "cfg" / "models" / "11" / "yolo11-iEMA-Wtconv-slimneck.yaml"
@@ -35,7 +34,7 @@ if __name__ == "__main__":
 
     model.train(
         data=str(data_yaml),
-        cache=False,        
+        cache=False,
         imgsz=640,
         epochs=150,
         single_cls=True,
