@@ -12,7 +12,7 @@ scales: # model compound scaling constants, i.e. 'model=yolo11n.yaml' will call 
   x: [1.00, 1.50, 512] # summary: 631 layers, 56966176 parameters, 56966160 gradients, 196.0 GFLOPs
 
 # 下面 [-1, 1,transnext_micro, [0.25，0.5]] 参数位置的0.25是通道放缩的系数, YOLOv11N是0.25 YOLOv11S是0.5 YOLOv11M是1. YOLOv11l是1 YOLOv11是1.5大家根据自己训练的YOLO版本设定即可.
-                                #  0.5对应的是模型的深度系数
+#  0.5对应的是模型的深度系数
 # 支持的版本:__all__ = ['transnext_micro', 'transnext_small', 'transnext_base', 'transnext_tiny']
 # YOLO11n backbone
 backbone:
