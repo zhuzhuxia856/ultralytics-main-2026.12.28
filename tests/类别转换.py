@@ -1,8 +1,9 @@
 import os
 
 # ===== 修改这里 =====
-label_folder = r"C:\Users\Administrator\Desktop\dates\valid\labels"   # 你的txt标签文件夹
+label_folder = r"C:\Users\Administrator\Desktop\dates\valid\labels"  # 你的txt标签文件夹
 # ===================
+
 
 def polygon_to_bbox(coords):
     xs = coords[0::2]
@@ -22,7 +23,6 @@ def polygon_to_bbox(coords):
 
 
 for file in os.listdir(label_folder):
-
     if not file.endswith(".txt"):
         continue
 
@@ -30,22 +30,20 @@ for file in os.listdir(label_folder):
 
     new_lines = []
 
-    with open(path, "r") as f:
+    with open(path) as f:
         lines = f.readlines()
 
     for line in lines:
-
         parts = line.strip().split()
 
         if len(parts) < 5:
             continue
 
-        class_id = int(parts[0]) + 1   # 类别+1
+        class_id = int(parts[0]) + 1  # 类别+1
         coords = list(map(float, parts[1:]))
 
         # 如果是polygon格式
         if len(coords) > 4:
-
             x_center, y_center, w, h = polygon_to_bbox(coords)
 
         else:
