@@ -24,11 +24,11 @@ arguments see the [Configuration](../cfg.md) page.
     
         ```python
         from ultralytics import YOLO
-        
+
         # Load a model
         model = YOLO("yolov8n-seg.yaml")  # build a new model from scratch
         model = YOLO("yolov8n-seg.pt")  # load a pretrained model (recommended for training)
-        
+
         # Train the model
         model.train(data="coco128-seg.yaml", epochs=100, imgsz=640)
         ```
@@ -49,27 +49,27 @@ retains it's training `data` and arguments as model attributes.
     
         ```python
         from ultralytics import YOLO
-        
+
         # Load a model
         model = YOLO("yolov8n-seg.pt")  # load an official model
         model = YOLO("path/to/best.pt")  # load a custom model
-        
+
         # Validate the model
         metrics = model.val()  # no arguments needed, dataset and settings remembered
-        metrics.box.map    # map50-95(B)
+        metrics.box.map  # map50-95(B)
         metrics.box.map50  # map50(B)
         metrics.box.map75  # map75(B)
-        metrics.box.maps   # a list contains map50-95(B) of each category
-        metrics.seg.map    # map50-95(M)
+        metrics.box.maps  # a list contains map50-95(B) of each category
+        metrics.seg.map  # map50-95(M)
         metrics.seg.map50  # map50(M)
         metrics.seg.map75  # map75(M)
-        metrics.seg.maps   # a list contains map50-95(M) of each category
+        metrics.seg.maps  # a list contains map50-95(M) of each category
         ```
     === "CLI"
     
         ```bash
         yolo segment val model=yolov8n-seg.pt  # val official model
-        yolo segment val model=path/to/best.pt  # val custom model
+        yolo segment val model=path/to/best.pt # val custom model
         ```
 
 ## Predict
@@ -82,11 +82,11 @@ Use a trained YOLOv8n-seg model to run predictions on images.
     
         ```python
         from ultralytics import YOLO
-        
+
         # Load a model
         model = YOLO("yolov8n-seg.pt")  # load an official model
         model = YOLO("path/to/best.pt")  # load a custom model
-        
+
         # Predict with the model
         results = model("https://ultralytics.com/images/bus.jpg")  # predict on an image
         ```
@@ -94,7 +94,7 @@ Use a trained YOLOv8n-seg model to run predictions on images.
     
         ```bash
         yolo segment predict model=yolov8n-seg.pt source="https://ultralytics.com/images/bus.jpg"  # predict with official model
-        yolo segment predict model=path/to/best.pt source="https://ultralytics.com/images/bus.jpg"  # predict with custom model
+        yolo segment predict model=path/to/best.pt source="https://ultralytics.com/images/bus.jpg" # predict with custom model
         ```
 
 Read more details of `predict` in our [Predict](https://docs.ultralytics.com/predict/) page.
@@ -109,11 +109,11 @@ Export a YOLOv8n-seg model to a different format like ONNX, CoreML, etc.
     
         ```python
         from ultralytics import YOLO
-        
+
         # Load a model
         model = YOLO("yolov8n-seg.pt")  # load an official model
         model = YOLO("path/to/best.pt")  # load a custom trained
-        
+
         # Export the model
         model.export(format="onnx")
         ```
@@ -121,7 +121,7 @@ Export a YOLOv8n-seg model to a different format like ONNX, CoreML, etc.
     
         ```bash
         yolo export model=yolov8n-seg.pt format=onnx  # export official model
-        yolo export model=path/to/best.pt format=onnx  # export custom trained model
+        yolo export model=path/to/best.pt format=onnx # export custom trained model
         ```
 
 Available YOLOv8-seg export formats include:
