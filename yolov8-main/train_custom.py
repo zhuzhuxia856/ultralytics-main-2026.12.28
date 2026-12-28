@@ -4,7 +4,6 @@ import argparse
 import sys
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parent
 WORKSPACE_ROOT = ROOT.parent
 DEFAULT_DATA = WORKSPACE_ROOT / "shujuzengqiang" / "data.yaml"
@@ -16,9 +15,7 @@ from ultralytics import YOLO
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Train a YOLOv8 model on a custom dataset."
-    )
+    parser = argparse.ArgumentParser(description="Train a YOLOv8 model on a custom dataset.")
     parser.add_argument(
         "--data",
         default=str(DEFAULT_DATA),
