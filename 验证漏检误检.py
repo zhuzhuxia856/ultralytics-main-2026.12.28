@@ -1,20 +1,20 @@
 # find_fp_fn_val.py
-import os
+from __future__ import annotations
+
+import csv
 import shutil
 from pathlib import Path
-import csv
-import math
 
 import cv2
 import numpy as np
-from ultralytics import YOLO
 
+from ultralytics import YOLO
 
 IMG_EXTS = (".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp")
 
 
 def yolo_xywhn_to_xyxy_abs(xywhn, w, h):
-    """xywhn: (x_center, y_center, width, height) normalized -> xyxy absolute"""
+    """Xywhn: (x_center, y_center, width, height) normalized -> xyxy absolute."""
     xc, yc, bw, bh = xywhn
     x1 = (xc - bw / 2) * w
     y1 = (yc - bh / 2) * h
@@ -24,7 +24,7 @@ def yolo_xywhn_to_xyxy_abs(xywhn, w, h):
 
 
 def iou_xyxy(a, b):
-    """a, b: [x1,y1,x2,y2]"""
+    """A, b: [x1,y1,x2,y2]."""
     ax1, ay1, ax2, ay2 = a
     bx1, by1, bx2, by2 = b
     inter_x1 = max(ax1, bx1)
@@ -41,9 +41,7 @@ def iou_xyxy(a, b):
 
 
 def load_gt_yolo_label(label_path: Path):
-    """
-    Return list of (cls, xywhn) from YOLO txt.
-    Each line: cls x y w h (normalized)
+    """Return list of (cls, xywhn) from YOLO txt. Each line: cls x y w h (normalized).
     """
     gts = []
     if not label_path.exists():
@@ -62,11 +60,8 @@ def load_gt_yolo_label(label_path: Path):
 
 
 def match_preds_to_gts(pred_boxes, gt_boxes, iou_thr=0.5):
-    """
-    pred_boxes: list of dict {box:[x1,y1,x2,y2], conf:float}
-    gt_boxes:   list of dict {box:[x1,y1,x2,y2]}
-    One-to-one greedy matching by best IoU.
-    Returns: matched_gt_idx (set), matched_pred_idx (set)
+    """pred_boxes: list of dict {box:[x1,y1,x2,y2], conf:float} gt_boxes: list of dict {box:[x1,y1,x2,y2]} One-to-one
+    greedy matching by best IoU. Returns: matched_gt_idx (set), matched_pred_idx (set).
     """
     matched_gt = set()
     matched_pred = set()
@@ -91,9 +86,7 @@ def match_preds_to_gts(pred_boxes, gt_boxes, iou_thr=0.5):
 
 
 def guess_val_paths_from_data_yaml(data_yaml: Path):
-    """
-    尽量从 data.yaml 里解析出 val 路径（支持 val: xxx 或 val: [..] 简单情况）。
-    解析不全就报错让你手动指定。
+    """尽量从 data.yaml 里解析出 val 路径（支持 val: xxx 或 val: [..] 简单情况）。 解析不全就报错让你手动指定。.
     """
     text = data_yaml.read_text(encoding="utf-8", errors="ignore").splitlines()
     val_line = None
@@ -116,9 +109,9 @@ def guess_val_paths_from_data_yaml(data_yaml: Path):
 
 def main(
     model_path: str,
-    data_yaml: str = None,
-    val_images_dir: str = None,
-    val_labels_dir: str = None,
+    data_yaml: str | None = None,
+    val_images_dir: str | None = None,
+    val_labels_dir: str | None = None,
     conf: float = 0.25,
     iou_match: float = 0.5,
     max_images: int = 0,  # 0=全部
@@ -139,7 +132,7 @@ def main(
     # labels dir：默认把 images/val -> labels/val
     if val_labels_dir is None:
         # 常见结构：.../images/val  对应  .../labels/val
-        p = str(val_images_dir)
+        str(val_images_dir)
         if "images" in val_images_dir.parts:
             parts = list(val_images_dir.parts)
             parts[parts.index("images")] = "labels"
@@ -199,8 +192,8 @@ def main(
         results = model.predict(
             source=str(img_path),
             conf=conf,
-            iou=0.7,          # 这是NMS的iou阈值（跟匹配用的 iou_match 不同）
-            verbose=False
+            iou=0.7,  # 这是NMS的iou阈值（跟匹配用的 iou_match 不同）
+            verbose=False,
         )
         r = results[0]
         pred_boxes = []
@@ -233,12 +226,10 @@ def main(
 
     # 写结果
     (out_root / "false_negatives.txt").write_text(
-        "\n".join([f"{p}\tFN={n}" for p, n in sorted(false_neg_list, key=lambda x: -x[1])]),
-        encoding="utf-8"
+        "\n".join([f"{p}\tFN={n}" for p, n in sorted(false_neg_list, key=lambda x: -x[1])]), encoding="utf-8"
     )
     (out_root / "false_positives.txt").write_text(
-        "\n".join([f"{p}\tFP={n}" for p, n in sorted(false_pos_list, key=lambda x: -x[1])]),
-        encoding="utf-8"
+        "\n".join([f"{p}\tFP={n}" for p, n in sorted(false_pos_list, key=lambda x: -x[1])]), encoding="utf-8"
     )
 
     with open(out_root / "summary.csv", "w", newline="", encoding="utf-8-sig") as f:
@@ -247,9 +238,9 @@ def main(
         writer.writerows(summary_rows)
 
     print("\n[DONE]")
-    print(f"  -> {out_root/'false_negatives.txt'}")
-    print(f"  -> {out_root/'false_positives.txt'}")
-    print(f"  -> {out_root/'summary.csv'}")
+    print(f"  -> {out_root / 'false_negatives.txt'}")
+    print(f"  -> {out_root / 'false_positives.txt'}")
+    print(f"  -> {out_root / 'summary.csv'}")
     if copy_images:
         print(f"  -> {fn_dir} (漏检图片)")
         print(f"  -> {fp_dir} (误检图片)")
@@ -265,15 +256,15 @@ if __name__ == "__main__":
 
     # 如果你不想从 data.yaml 自动解析 val 路径，就把下面两个路径填上，并把 DATA_YAML=None
     VAL_IMAGES_DIR = r"D:\ultralytics-main\shujuzengqiang\images\val"
-    VAL_LABELS_DIR =r"D:\ultralytics-main\shujuzengqiang\labels\val"
+    VAL_LABELS_DIR = r"D:\ultralytics-main\shujuzengqiang\labels\val"
 
     main(
         model_path=MODEL_PATH,
         data_yaml=DATA_YAML,
         val_images_dir=VAL_IMAGES_DIR,
         val_labels_dir=VAL_LABELS_DIR,
-        conf=0.25,       # 推理置信度阈值（调低会减少漏检，但可能增加误检）
-        iou_match=0.5,   # 判断“算检到”的匹配IoU阈值
-        max_images=0,    # 0=全量；想先试跑可以填 200
-        copy_images=True # True 会把 FN/FP 图片复制到文件夹
+        conf=0.25,  # 推理置信度阈值（调低会减少漏检，但可能增加误检）
+        iou_match=0.5,  # 判断“算检到”的匹配IoU阈值
+        max_images=0,  # 0=全量；想先试跑可以填 200
+        copy_images=True,  # True 会把 FN/FP 图片复制到文件夹
     )
