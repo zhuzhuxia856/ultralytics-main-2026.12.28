@@ -1,26 +1,28 @@
-import ctypes
-from ctypes import POINTER, c_void_p, c_ushort, c_char, c_long, c_bool, c_int
 import cgitb
+import ctypes
 import logging
-import cv2
 import os
-import numpy as np
-from enum import Enum
-from ultralytics import  YOLO
-import serial
-from time import sleep
 import time
+from ctypes import c_char, c_int, c_long, c_ushort, c_void_p
+from enum import Enum
+from time import sleep
+
+import cv2
+import numpy as np
+import serial
+
+from ultralytics import YOLO
+
 # 在全局变量中添加开始时间变量
 start_time = time.time()
 global frame_count
 frame_count = 0
 zhuaqu = 0
-yolo = YOLO("./bestslimnet.pt",task = "detect")
+yolo = YOLO("./bestslimnet.pt", task="detect")
 # yolo = YOLO("./v5best.pt",task = "detect")
 
 # 日志打印到控制台
-logging.basicConfig(filemode='w', format='%(name)s - %(levelname)s - %(message)s',
-                    level=logging.INFO)
+logging.basicConfig(filemode="w", format="%(name)s - %(levelname)s - %(message)s", level=logging.INFO)
 
 # DLL路径输入
 # dll_path = input("请输入P_XYZ_DI.dll的路径: ")
@@ -31,6 +33,7 @@ p_xyz_di = ctypes.WinDLL(dll_path)
 
 
 #####################################################第一部分涉及到的全局信息###############################################
+
 
 # 定义C++中的结构体 设备选择信息 P_XYZ_Common.h
 class DEVSELINFO(ctypes.Structure):
@@ -44,7 +47,7 @@ class DEVINFORMATIONEX(ctypes.Structure):
         ("wVID", c_ushort),
         ("strDevName", c_char * 512),  # 512个字符的数组
         ("nChpID", c_ushort),
-        ("nDevType", c_ushort)
+        ("nDevType", c_ushort),
     ]
 
 
@@ -70,14 +73,18 @@ XYZ_Cam = c_void_p()  # 指向相机设备的指针 对应 device_Ini.h 中 void
 XYZ_Cam_Index = 0  # 相机设备编号 对应 device_Ini.h 中 int XYZ_Cam_Index = 0;
 XYZ_Cam_Info = DEVSELINFO()  # 设备选择信息 对应 device_Ini.h 中 DEVSELINFO XYZ_Cam_Info;
 XYZ_Cam_Color_Resolution = (
-        LenaDDI_STREAM_INFO * 64)()  # 视频流分辨率信息 对应 device_Ini.h 中 LenaDDI_STREAM_INFO XYZ_Cam_Color_Resolution[LenaDDI_MAX_STREAM_COUNT];
+    LenaDDI_STREAM_INFO * 64
+)()  # 视频流分辨率信息 对应 device_Ini.h 中 LenaDDI_STREAM_INFO XYZ_Cam_Color_Resolution[LenaDDI_MAX_STREAM_COUNT];
 XYZ_Cam_Depth_Resolution = (
-        LenaDDI_STREAM_INFO * 64)()  # 视频流分辨率信息 对应 device_Ini.h 中 LenaDDI_STREAM_INFO XYZ_Cam_Color_Resolution[LenaDDI_MAX_STREAM_COUNT];
+    LenaDDI_STREAM_INFO * 64
+)()  # 视频流分辨率信息 对应 device_Ini.h 中 LenaDDI_STREAM_INFO XYZ_Cam_Color_Resolution[LenaDDI_MAX_STREAM_COUNT];
 usb3_0 = False  # 对应 device_Ini.h 中 bool usb3_0 = false;
 m_depthType = 4  # 对应 device_Ini.h 中 int m_depthType; 不同之处在于，python直接给m_depthType赋值了 在c++中 由Depth_Data_Type和XYZ_Cam_Rectify_Option共同决定
 XYZ_Cam_Color_Option = 0  # 对应 main.cpp 中 XYZ_Cam_Color_Option; 作用是选择原图的图像分辨率,0：左目1280x720 ； 1:左目1280x720 + 右目1280x720
 Camera_Model = 0  # 对应 main.cpp 中int Camera_Model = 0; 自动识别出来的相机曝光芯片型号
-XYZ_Cam_Rectify_Option = 0  # 对应 main.cpp 中int XYZ_Cam_Rectify_Option = 0;为0表示输出校正后的原图数据，为1表示输出未校正的原图数据。
+XYZ_Cam_Rectify_Option = (
+    0  # 对应 main.cpp 中int XYZ_Cam_Rectify_Option = 0;为0表示输出校正后的原图数据，为1表示输出未校正的原图数据。
+)
 Depth_Data_Type = 0  # 对应 main.cpp 中 int Depth_Data_Type = 0; USB3.0接口下，输出11bit深度图，也就是单位为像素的视差图
 
 # 回调函数 callback_fn 和 彩色图像、深度图像处理过程中用到的
@@ -85,8 +92,12 @@ color_img = None  # python 中变量类型是动态的，这里可以对应 main
 depth_img = None  # python 中变量类型是动态的，这里可以对应 main.cpp 中 Mat DepthRawData; 用于存放相机输出的原始视差数据，并根据它计算每个像素点的xyz三维坐标
 color_new_flag = False  # 对应 main.cpp 中 uchar ColorNewFlag = 0; 标志位，True表示采集到一帧新的原图
 depth_new_flag = False  # 对应 main.cpp 中 uchar DepthNewFlag = 0; 标志位，True表示采集到一帧新的深度图
-color_img_resized = None  # python 中变量类型是动态的，这里可以对应 main.cpp 中 Mat ColorRawData_ReSize; 用于存放缩放后的原图
-depth_img_resized = None  # python 中变量类型是动态的，这里可以对应 main.cpp 中 Mat DepthDisplay_ReSiz; 用于存放彩色仅供观察用的深度图
+color_img_resized = (
+    None  # python 中变量类型是动态的，这里可以对应 main.cpp 中 Mat ColorRawData_ReSize; 用于存放缩放后的原图
+)
+depth_img_resized = (
+    None  # python 中变量类型是动态的，这里可以对应 main.cpp 中 Mat DepthDisplay_ReSiz; 用于存放彩色仅供观察用的深度图
+)
 depth_img_in = None  # python 中变量类型是动态的，这里可以对应 main.cpp 中 Mat DepthRawData; 用于存放相机输出的原始视差数据，并根据它计算每个像素点的xyz三维坐标
 # 图像处理的全局变量
 cross_x, cross_y = 320, 180  # 0.5缩放图像的初始交叉位置 对应 main.cpp 中 uint cross_x = 320; uint cross_y = 180;
@@ -114,8 +125,9 @@ Mouse_selection = [0, 0, 0, 0]  # 定义矩形选框
 
 ######################################################第二部分关于设备初始化################################################
 
+
 # 对应 LenaDDIUtility.cpp 中 CLenaDDIWrap::CLenaDDIWrap() : hLenaDDI(NULL
-class CLenaDDIWrap(object):
+class CLenaDDIWrap:
     def __init__(self):
         self.hLenaDDI = c_void_p()
         result = p_xyz_di.LenaDDI_Init(ctypes.byref(self.hLenaDDI), False)
@@ -140,7 +152,7 @@ class CLenaDDIWrap(object):
 def recv(serial):
     while True:
         data = serial.read_all()
-        if data == '':
+        if data == "":
             continue
         else:
             break
@@ -149,11 +161,13 @@ def recv(serial):
 
 
 def send(send_data):
-    if (serial.isOpen()):
-        serial.write(send_data.encode('utf-8'))  # 编码
+    if serial.isOpen():
+        serial.write(send_data.encode("utf-8"))  # 编码
         print("发送成功", send_data)
     else:
         print("发送失败！")
+
+
 def get_lena_ddi_devices():
     logging.info("开始获取Lena DDI设备")
     devices = []
@@ -206,24 +220,24 @@ def DeviceInit():
     print(f"XYZ_Cam_Info.index:{XYZ_Cam_Info.index}")
 
     # 获取分辨率
-    GetDeviceResolutionList = p_xyz_di.LenaDDI_GetDeviceResolutionList(XYZ_Cam, ctypes.byref(XYZ_Cam_Info), 64,
-                                                                       XYZ_Cam_Color_Resolution, 64,
-                                                                       XYZ_Cam_Depth_Resolution)
+    GetDeviceResolutionList = p_xyz_di.LenaDDI_GetDeviceResolutionList(
+        XYZ_Cam, ctypes.byref(XYZ_Cam_Info), 64, XYZ_Cam_Color_Resolution, 64, XYZ_Cam_Depth_Resolution
+    )
     print(f"GetDeviceResolutionList:{GetDeviceResolutionList}")
 
     if XYZ_Cam_Depth_Resolution[0].nWidth == 1280:
         usb3_0 = True
 
     # 设置数据格式
-    if usb3_0:
-        if Depth_Data_Type == 0:
-            if XYZ_Cam_Rectify_Option == 0:
-                m_depthType = 4
-            else:
-                m_depthType = 9
+    if usb3_0 and Depth_Data_Type == 0:
+        if XYZ_Cam_Rectify_Option == 0:
+            m_depthType = 4
+        else:
+            m_depthType = 9
 
-    SetDepthDataType_state = p_xyz_di.LenaDDI_SetDepthDataType(XYZ_Cam, ctypes.byref(XYZ_Cam_Info),
-                                                               ctypes.c_int(m_depthType))
+    SetDepthDataType_state = p_xyz_di.LenaDDI_SetDepthDataType(
+        XYZ_Cam, ctypes.byref(XYZ_Cam_Info), ctypes.c_int(m_depthType)
+    )
     print(f"SetDepthDataType_state:{SetDepthDataType_state}")
 
     if SetDepthDataType_state != 0:
@@ -246,7 +260,7 @@ def DeviceInit():
         callback_fn,  # 直接传递回调函数
         callback_param,
         ctypes.byref(fps),
-        ctypes.c_int(0)
+        ctypes.c_int(0),
     )
     print(f"ret:{ret}")
 
@@ -262,8 +276,6 @@ def DeviceInit():
 # 对应 main.cpp 中 void ExposureSet(void) 功能是设备初始化
 def ExposureSet():
     global XYZ_Cam, XYZ_Cam_Info
-    Exposure_Time = 30.0  # 设置曝光时间，单位为毫秒
-    Exposure_Gain = 1.5  # 设置增益值
 
     if Camera_Model == 0:
         sensorType = SENSOR_TYPE_NAME.AR0135  # 相机曝光芯片型号为AR0135
@@ -299,30 +311,27 @@ class LenaDDIImageType(Enum):
 
     @staticmethod
     def IsImageColor(img_type):
-        return img_type in (LenaDDIImageType.COLOR_YUY2,
-                            LenaDDIImageType.COLOR_RGB24,
-                            LenaDDIImageType.COLOR_MJPG)
+        return img_type in (LenaDDIImageType.COLOR_YUY2, LenaDDIImageType.COLOR_RGB24, LenaDDIImageType.COLOR_MJPG)
 
     @staticmethod
     def IsImageDepth(img_type):
-        return img_type not in (LenaDDIImageType.IMAGE_UNKNOWN,
-                                LenaDDIImageType.IsImageColor(img_type))
+        return img_type not in (LenaDDIImageType.IMAGE_UNKNOWN, LenaDDIImageType.IsImageColor(img_type))
 
 
 # 生成深度数据和彩虹图形的映射表 对应 Test.cpp 中 void ColorMap(double k, double& R, double& G, double& B)
 def color_map(k):
-    if k < 0.0: k = 0.0
-    if k > 1.0: k = 1.0
+    k = max(k, 0.0)
+    k = min(k, 1.0)
     if k < 0.1:
         r = k / 0.1
         R = G = B = 128.0 + r * 127.0
     elif k < 0.2:
-        k -= .1
+        k -= 0.1
         r = k / 0.1
         R = 255.0
         G = B = (1.0 - r) * 255.0
     elif k < 0.35:
-        k -= .2
+        k -= 0.2
         r = k / 0.15
         B = 0.0
         G = r * 255.0
@@ -358,14 +367,14 @@ def color_map(k):
         G = 0.0
         R = r * 128.0
     else:
-        k -= .9
-        r = k / .1
+        k -= 0.9
+        r = k / 0.1
         R = B = (1 - r) * 128
         G = 0
     return np.array([B, G, R], dtype=np.uint8)
 
 
-# 对应 Test.cpp 中void DmColorMode11(RGBQUAD *pallete, int mode)
+# 对应 Test.cpp 中void DmColorMode11(RGBQUAD *palette, int mode)
 def dm_color_mode11(mode):
     if mode == 1:
         t1 = 512
@@ -381,14 +390,14 @@ def dm_color_mode11(mode):
         t2 = 512
     m = (0.75 - 1.0) / t1
     b = 1.0
-    pallete = [color_map(m * i + b) for i in range(t1)]
+    palette = [color_map(m * i + b) for i in range(t1)]
     m = (0.25 - 0.75) / (t2 - t1)
     b = 0.75 - m * t1
-    pallete += [color_map(m * i + b) for i in range(t1, t2)]
+    palette += [color_map(m * i + b) for i in range(t1, t2)]
     m = (0 - 0.25) / (2048 - t2)
     b = 0.25 - m * t2
-    pallete += [color_map(m * i + b) for i in range(t2, 2048)]
-    return np.array(pallete)
+    palette += [color_map(m * i + b) for i in range(t2, 2048)]
+    return np.array(palette)
 
 
 # 对应 Test.cpp 中void UpdateD11DisplayImage_DIB24(RGBQUAD *pColorPaletteD11, BYTE *pDepthD11, BYTE *pDepthDIB24, int cx, int cy) python算法的方式不同与c++中使用循环的方式进行映射
@@ -432,7 +441,8 @@ def process_depth_image(img_buf, width, height):
     global depth_img_in
     # 从指针创建 numpy 数组
     img_arr = np.ctypeslib.as_array(
-        (ctypes.c_uint16 * (width * height)).from_address(ctypes.addressof(img_buf.contents)))
+        (ctypes.c_uint16 * (width * height)).from_address(ctypes.addressof(img_buf.contents))
+    )
     # 将一维数组转化为2D深度图像
     depth_img_in = img_arr.reshape((height, width))
 
@@ -447,8 +457,17 @@ def process_depth_image(img_buf, width, height):
 
 # 回调函数
 # 对应main.cpp 中 void ImageProcess(void) callback函数
-@ctypes.CFUNCTYPE(None, ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.c_ubyte), ctypes.c_int, ctypes.c_int,
-                  ctypes.c_int, ctypes.c_int, ctypes.c_void_p)
+@ctypes.CFUNCTYPE(
+    None,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.POINTER(ctypes.c_ubyte),
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_void_p,
+)
 def callback_fn(img_type, img_id, img_buf, img_size, width, height, serial_number, user_param):
     global color_img, depth_img, color_new_flag, depth_new_flag
     img_type = LenaDDIImageType(img_type)
@@ -457,7 +476,7 @@ def callback_fn(img_type, img_id, img_buf, img_size, width, height, serial_numbe
         try:
             color_img = process_color_image(img_buf, width, height)
             color_new_flag = True
-        except Exception as e:
+        except Exception:
             pass
             # logging.info(
             #     f"Cv IsImageColor :callback_fn;img_type:{img_type},img_buf:{img_buf},width:{width},height:{height}")
@@ -467,7 +486,7 @@ def callback_fn(img_type, img_id, img_buf, img_size, width, height, serial_numbe
         try:
             depth_img = process_depth_image(img_buf, width, height)
             depth_new_flag = True
-        except Exception as e:
+        except Exception:
             pass
             # logging.info(
             #     f"Cv IsImageDepth :callback_fn;img_type:{img_type},img_buf:{img_buf},width:{width},height:{height}")
@@ -511,10 +530,14 @@ def onMouse(event, x, y, flags, param):
         if y < 360 and x < 640:
             cross_x, cross_y = x, y
             # 应用特定的边界条件
-            if cross_y == 359: cross_y = 358
-            if cross_y == 0:   cross_y = 1
-            if cross_x == 639: cross_x = 638
-            if cross_x == 0:   cross_x = 1
+            if cross_y == 359:
+                cross_y = 358
+            if cross_y == 0:
+                cross_y = 1
+            if cross_x == 639:
+                cross_x = 638
+            if cross_x == 0:
+                cross_x = 1
 
     elif event == cv2.EVENT_LBUTTONUP:  # 鼠标左键释放
         Mouse_selectObject = False
@@ -525,15 +548,43 @@ def onMouse(event, x, y, flags, param):
 
 # 对应 main.cpp 中 void ImageProcess(void)
 def ImageProcess():
-    global color_img, depth_img, cross_x, cross_y, num, Pos_x, Pos_y, Pos_z, RGB_R, RGB_G, RGB_B, resize_dims, resize_dims, XYZ_Cam_Color_Option
-    global color_new_flag, depth_new_flag, color_img_resized, depth_img_resized,zhuaqu,weizhi1,frame_count,start_time,fps,aaa,posx,posy,posz,Pos_z1
+    global \
+        color_img, \
+        depth_img, \
+        cross_x, \
+        cross_y, \
+        num, \
+        Pos_x, \
+        Pos_y, \
+        Pos_z, \
+        RGB_R, \
+        RGB_G, \
+        RGB_B, \
+        resize_dims, \
+        resize_dims, \
+        XYZ_Cam_Color_Option
+    global \
+        color_new_flag, \
+        depth_new_flag, \
+        color_img_resized, \
+        depth_img_resized, \
+        zhuaqu, \
+        weizhi1, \
+        frame_count, \
+        start_time, \
+        fps, \
+        aaa, \
+        posx, \
+        posy, \
+        posz, \
+        Pos_z1
     # x1, y1, w2, h2 = None, None, None, None
     x1, y1, w2, h2 = [], [], [], []
     x, y, w1, h1 = [], [], [], []
     x5, y5, w5, h5 = [], [], [], []
     x6, y6, w6, h6 = [], [], [], []
-    posx,posy,posz = [],[],[]
-    xmin,ymin,wmin,hmin = None,None,None,None
+    posx, posy, posz = [], [], []
+    _xmin, _ymin, _wmin, _hmin = None, None, None, None
     # 确保我们有新的图像要处理
     if not color_new_flag or not depth_new_flag:
         return
@@ -551,7 +602,7 @@ def ImageProcess():
         start_time = time.time()
     # else:
     #     fps = 0
-    result = yolo(source=color_img, save=False, conf=0.5, iou=0.7, save_txt=False,verbose=False)
+    result = yolo(source=color_img, save=False, conf=0.5, iou=0.7, save_txt=False, verbose=False)
     x1.clear()
     y1.clear()
     w2.clear()
@@ -561,25 +612,25 @@ def ImageProcess():
         if r.boxes.xywh is not None:
             for box in r.boxes.xywh:
                 x_center, y_center, width, height = box
-                x1.append(int((x_center - width // 2)//2))
-                y1.append(int((y_center - height // 2)//2))
-                w2.append(int((width)//2))
-                h2.append(int((height)//2))
+                x1.append(int((x_center - width // 2) // 2))
+                y1.append(int((y_center - height // 2) // 2))
+                w2.append(int((width) // 2))
+                h2.append(int((height) // 2))
 
     if x1 is not None and y1 is not None and w2 is not None and h2 is not None:
         x5 = x1
         y5 = y1
         w5 = w2
-        h5 =h2
+        h5 = h2
     if x5 is not None and y5 is not None and w5 is not None and h5 is not None:
         for xa, ya, wa, ha in zip(x5, y5, w5, h5):
             # 将十字位置转换为全尺寸图像坐标
-            cross_x_full = 2*int(xa + wa//2)
-            cross_y_full = 2*int(ya + ha//2)
+            cross_x_full = 2 * int(xa + wa // 2)
+            cross_y_full = 2 * int(ya + ha // 2)
             # 十字位置的EAD Depth值并计算十字周围的平均深度
             # height, width = depth_img_in.shape
             # 确保索引在有效范围内
-            depth_values = depth_img_in[cross_y_full - 1:cross_y_full + 2, cross_x_full - 1:cross_x_full + 2]
+            depth_values = depth_img_in[cross_y_full - 1 : cross_y_full + 2, cross_x_full - 1 : cross_x_full + 2]
             # depth_values = depth_img_in[cross_y_full - 6:cross_y_full + 6, cross_x_full - 6:cross_x_full + 6]
             depth_values_nonzero = depth_values[depth_values > 0]  # 选择非零值
 
@@ -589,12 +640,12 @@ def ImageProcess():
                 Pos_z = 0  # 如果没有非零值，则设置默认值
 
             # 计算3D位置(Pos_x、Pos_y、Pos_z，单位为mm)
-            if Pos_z != 0 and zhuaqu ==0 :
+            if Pos_z != 0 and zhuaqu == 0:
                 kkk = 0
                 Pos_z = 8 * Focus_Pixel * BaseLine / Pos_z
-                Pos_x = ((cross_x_full - ccpoint_LX) * Pos_z / Focus_Pixel)-160
-                Pos_y = 87-(cross_y_full - ccpoint_LY) * Pos_z / Focus_Pixel
-                if Pos_z<500 and Pos_z>200:
+                Pos_x = ((cross_x_full - ccpoint_LX) * Pos_z / Focus_Pixel) - 160
+                Pos_y = 87 - (cross_y_full - ccpoint_LY) * Pos_z / Focus_Pixel
+                if Pos_z < 500 and Pos_z > 200:
                     posx.append(Pos_x)
                     posy.append(Pos_y)
                     posz.append(Pos_z)
@@ -612,7 +663,7 @@ def ImageProcess():
                     # data = recv(serial)
                     # if data != '':
                     #     print("receive : ", data)
-                    weizhi1 = [Pos_x,Pos_y,Pos_z]
+                    weizhi1 = [Pos_x, Pos_y, Pos_z]
                     # print(f"{weizhi1}")
                     # Pos_x = Pos_y = Pos_z = 0
 
@@ -628,7 +679,7 @@ def ImageProcess():
             sorted_posy = [posy[i] for i in sorted_indices]
             sorted_posz = [posz[i] for i in sorted_indices]
             for x9, y9, z9 in zip(sorted_posx, sorted_posy, sorted_posz):
-                kkk = kkk+1
+                kkk = kkk + 1
                 print(f"{kkk} x: {x9}, y: {y9}, z: {z9}")
 
             posx.clear()
@@ -642,7 +693,7 @@ def ImageProcess():
         color_img_resized = cv2.resize(color_img, resize_dims2)
         depth_img_resized = cv2.resize(depth_img, resize_dims)
 
-    h, w = color_img_resized.shape[:2]
+    _h, _w = color_img_resized.shape[:2]
     img_color = (255, 255, 255)
 
     # if x5 is not None and y5 is not None and w5 is not None and h5 is not None:
@@ -652,7 +703,7 @@ def ImageProcess():
             # 绘制红色方框
             cv2.rectangle(color_img_resized, (x, y), (x + w1, y + h1), (0, 0, 255), 2)
             # 绘制十字线
-            cv2.line(color_img_resized, (x + w1// 2, 0), (x + w1 // 2, h1), img_color, 1)
+            cv2.line(color_img_resized, (x + w1 // 2, 0), (x + w1 // 2, h1), img_color, 1)
             cv2.line(color_img_resized, (x + w1 // 2, h1 - 1), (x + w1 // 2, 0), img_color, 1)
             cv2.line(color_img_resized, (0, y + h1 // 2), (w1, y + h1 // 2), img_color, 1)
             cv2.line(color_img_resized, (w1 - 1, y + h1 // 2), (0, y + h1 // 2), img_color, 1)
@@ -670,21 +721,21 @@ def ImageProcess():
         y6.clear()
         w6.clear()
         h6.clear()
-    if fps!= 0:
+    if fps != 0:
         cv2.putText(color_img_resized, f"FPS: {fps:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
     # 显示图像
-    cv2.imshow('Color Image', color_img_resized)
-    cv2.imshow('Depth Image', depth_img_resized)
-    cv2.namedWindow('Color Image')
-    cv2.namedWindow('Depth Image')
+    cv2.imshow("Color Image", color_img_resized)
+    cv2.imshow("Depth Image", depth_img_resized)
+    cv2.namedWindow("Color Image")
+    cv2.namedWindow("Depth Image")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # 程序报错打印
-    log_dir = os.path.join(os.getcwd(), 'error')
+    log_dir = os.path.join(os.getcwd(), "error")
     if not os.path.exists(log_dir):
         os.mkdir(log_dir)
-    cgitb.enable(format='text', logdir=log_dir)
+    cgitb.enable(format="text", logdir=log_dir)
 
     # 打印设备信息
     # devices = get_lena_ddi_devices()
@@ -707,22 +758,21 @@ if __name__ == '__main__':
     # 主处理回路
     while True:
         key = cv2.waitKey(1)
-        if key_flag == 0:
-            if depth_new_flag is True and depth_new_flag is True:
-                ImageProcess()
-                cv2.setMouseCallback('Color Image', onMouse)
-                # 重置新的图像标志
-                color_new_flag = False
-                depth_new_flag = False
+        if key_flag == 0 and depth_new_flag is True and depth_new_flag is True:
+            ImageProcess()
+            cv2.setMouseCallback("Color Image", onMouse)
+            # 重置新的图像标志
+            color_new_flag = False
+            depth_new_flag = False
 
         # result = yolo(source=color_img_resized, save=False, conf=0.45, iou=0.7, save_txt=False)
-        if chr(key & 0xFF).lower() == 'c':
+        if chr(key & 0xFF).lower() == "c":
             zhuaqu = 1
 
             # key_response()
             # cv2.imwrite('captured_image.jpg', depth_img_in)  # 保存图像
             # print('Image captured and saved!')
-        elif chr(key & 0xFF).lower() == 'q':
+        elif chr(key & 0xFF).lower() == "q":
             break
 
     cv2.destroyAllWindows()
