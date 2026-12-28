@@ -1,11 +1,14 @@
-from ultralytics import YOLO
+import os
+import sys
+import tkinter as tk
+from pathlib import Path
+from tkinter import filedialog
+
 import cv2
 import torch
-from pathlib import Path
-import sys
-import os
-import tkinter as tk
-from tkinter import filedialog
+
+from ultralytics import YOLO
+
 
 def choose_input_source():
     print("请选择输入来源：")
@@ -20,8 +23,7 @@ def choose_input_source():
         root = tk.Tk()
         root.withdraw()
         video_path = filedialog.askopenfilename(
-            title="选择视频文件",
-            filetypes=[("视频文件", "*.mp4;*.avi;*.mkv;*.mov"), ("所有文件", "*.*")]
+            title="选择视频文件", filetypes=[("视频文件", "*.mp4;*.avi;*.mkv;*.mov"), ("所有文件", "*.*")]
         )
         if not video_path:
             print("未选择视频文件，程序退出")
@@ -31,10 +33,9 @@ def choose_input_source():
         print("无效的输入，程序退出")
         sys.exit(1)
 
+
 def resize_for_display(img, max_w=960, max_h=720, allow_upscale=False):
-    """
-    仅用于显示：等比缩放图像到不超过 (max_w, max_h) 的尺寸。
-    - allow_upscale=False 时，永不放大，只会缩小或原样显示。
+    """仅用于显示：等比缩放图像到不超过 (max_w, max_h) 的尺寸。 - allow_upscale=False 时，永不放大，只会缩小或原样显示。.
     """
     h, w = img.shape[:2]
     if not allow_upscale and w <= max_w and h <= max_h:
@@ -48,28 +49,29 @@ def resize_for_display(img, max_w=960, max_h=720, allow_upscale=False):
     resized = cv2.resize(img, (new_w, new_h), interpolation=interp)
     return resized, scale
 
+
 def detect_media():
     # ======================= 配置区 =======================
     # 模型配置
     model_config = {
-        'model_path': r'D:\ultralytics-main\output\runs\dianlan-zong\weights\best.pt',
-        'download_url': 'https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.pt'
+        "model_path": r"D:\ultralytics-main\output\runs\dianlan-zong\weights\best.pt",
+        "download_url": "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.pt",
     }
 
     # 推理参数
     predict_config = {
-        'conf_thres': 0.25,   # 置信度阈值
-        'iou_thres': 0.45,    # IoU阈值
-        'imgsz': 640,         # 输入分辨率
-        'line_width': 2,      # 检测框线宽（作用于保存/原始帧；显示缩小后看起来更细）
-        'device': 'cuda:0' if torch.cuda.is_available() else 'cpu'
+        "conf_thres": 0.25,  # 置信度阈值
+        "iou_thres": 0.45,  # IoU阈值
+        "imgsz": 640,  # 输入分辨率
+        "line_width": 2,  # 检测框线宽（作用于保存/原始帧；显示缩小后看起来更细）
+        "device": "cuda:0" if torch.cuda.is_available() else "cpu",
     }
 
     # 显示参数（只影响窗口显示，不影响保存的视频分辨率）
     display_config = {
-        'max_w': 960,         # 显示窗口的最大宽度
-        'max_h': 720,         # 显示窗口的最大高度
-        'allow_upscale': False  # 不允许放大（核心开关）
+        "max_w": 960,  # 显示窗口的最大宽度
+        "max_h": 720,  # 显示窗口的最大高度
+        "allow_upscale": False,  # 不允许放大（核心开关）
     }
     # ====================== 配置结束 ======================
 
@@ -84,7 +86,7 @@ def detect_media():
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, 720)
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
         if not cap.isOpened():
-            raise IOError(f"无法打开视频源 ({source_desc})，请检查设备连接或文件路径。")
+            raise OSError(f"无法打开视频源 ({source_desc})，请检查设备连接或文件路径。")
 
         # 询问是否保存推理出的视频文件
         save_video = False
@@ -107,20 +109,20 @@ def detect_media():
             print(f"推理视频将保存至: {output_path}")
 
         # 加载模型（带异常捕获）
-        if not Path(model_config['model_path']).exists():
-            if model_config['download_url']:
+        if not Path(model_config["model_path"]).exists():
+            if model_config["download_url"]:
                 print("开始下载模型...")
-                YOLO(model_config['download_url']).download(model_config['model_path'])
+                YOLO(model_config["download_url"]).download(model_config["model_path"])
             else:
                 raise FileNotFoundError(f"模型文件不存在: {model_config['model_path']}")
 
         # 初始化模型
-        model = YOLO(model_config['model_path']).to(predict_config['device'])
+        model = YOLO(model_config["model_path"]).to(predict_config["device"])
         print(f"✅ 模型加载成功 | 设备: {predict_config['device'].upper()}")
         print(f"输入来源: {source_desc}")
         print("提示：窗口只会缩小，不会放大原视频。")
 
-        window_name = 'YOLO Real-time Detection (No Upscale)'
+        window_name = "YOLO Real-time Detection (No Upscale)"
 
         # 实时检测循环
         while True:
@@ -132,39 +134,47 @@ def detect_media():
             # 执行推理
             results = model.predict(
                 source=frame,
-                stream=True,      # 流式推理生成器
+                stream=True,  # 流式推理生成器
                 verbose=False,
-                conf=predict_config['conf_thres'],
-                iou=predict_config['iou_thres'],
-                imgsz=predict_config['imgsz'],
-                device=predict_config['device']
+                conf=predict_config["conf_thres"],
+                iou=predict_config["iou_thres"],
+                imgsz=predict_config["imgsz"],
+                device=predict_config["device"],
             )
 
             # 只取第一帧结果
             for result in results:
-                annotated_frame = result.plot(line_width=predict_config['line_width'])
+                annotated_frame = result.plot(line_width=predict_config["line_width"])
                 break
 
             # ====== 仅用于显示：等比缩小到不超过 max_w x max_h，绝不放大 ======
             display_frame, scale = resize_for_display(
                 annotated_frame,
-                max_w=display_config['max_w'],
-                max_h=display_config['max_h'],
-                allow_upscale=display_config['allow_upscale']
+                max_w=display_config["max_w"],
+                max_h=display_config["max_h"],
+                allow_upscale=display_config["allow_upscale"],
             )
 
             # 可选：在左上角显示显示比例（仅显示，不写入保存视频）
             if scale != 1.0:
-                cv2.putText(display_frame, f'Display scale: {scale:.2f}x',
-                            (10, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+                cv2.putText(
+                    display_frame,
+                    f"Display scale: {scale:.2f}x",
+                    (10, 28),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.8,
+                    (0, 255, 0),
+                    2,
+                )
 
             # 摄像头模式下显示FPS（显示在显示帧上）
             if isinstance(input_source, int):
                 fps_disp = cap.get(cv2.CAP_PROP_FPS)
                 if not fps_disp or fps_disp == 0:
                     fps_disp = 0.0
-                cv2.putText(display_frame, f'FPS(src): {fps_disp:.2f}',
-                            (10, 56), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+                cv2.putText(
+                    display_frame, f"FPS(src): {fps_disp:.2f}", (10, 56), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2
+                )
 
             # 显示（显示的是缩小后的 display_frame）
             cv2.imshow(window_name, display_frame)
@@ -174,7 +184,7 @@ def detect_media():
                 video_writer.write(annotated_frame)
 
             # 按键退出 q
-            if cv2.waitKey(1) & 0xFF == ord('q'):
+            if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
 
         # 释放资源
@@ -187,12 +197,13 @@ def detect_media():
             print(f"推理结果视频已保存至: {output_path}")
 
     except Exception as e:
-        print(f"\n❌ 发生错误: {str(e)}")
+        print(f"\n❌ 发生错误: {e!s}")
         print("问题排查建议：")
         print("1. 检查视频源是否正确连接或文件路径是否正确")
         print("2. 确认模型文件路径正确")
         print("3. 检查CUDA是否可用（如需GPU加速）")
         print("4. 尝试降低分辨率设置")
+
 
 if __name__ == "__main__":
     detect_media()

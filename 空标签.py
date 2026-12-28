@@ -1,7 +1,8 @@
-from pathlib import Path
 import csv
+from pathlib import Path
 
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
+
 
 def collect_image_stems(images_dir: Path):
     imgs = []
@@ -22,6 +23,7 @@ def collect_image_stems(images_dir: Path):
         dup[k] = sorted(set(dup[k]), key=lambda x: str(x))
     return stem_map, dup
 
+
 def collect_label_stems(labels_dir: Path):
     txts = sorted([p for p in labels_dir.rglob("*.txt") if p.is_file()])
     stem_map = {}
@@ -37,10 +39,9 @@ def collect_label_stems(labels_dir: Path):
         dup[k] = sorted(set(dup[k]), key=lambda x: str(x))
     return stem_map, dup
 
+
 def check_label_file(txt_path: Path):
-    """
-    返回：status, detail
-    status: OK / EMPTY / BAD_FORMAT
+    """返回：status, detail status: OK / EMPTY / BAD_FORMAT.
     """
     try:
         lines = txt_path.read_text(encoding="utf-8", errors="ignore").splitlines()
@@ -62,12 +63,14 @@ def check_label_file(txt_path: Path):
             try:
                 float(parts[j])
             except:
-                return "BAD_FORMAT", f"line {i}: field {j+1} not number => {ln}"
+                return "BAD_FORMAT", f"line {i}: field {j + 1} not number => {ln}"
     return "OK", f"{len(lines)} objects"
+
 
 def write_list(path: Path, rows):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(rows) + ("\n" if rows else ""), encoding="utf-8")
+
 
 def write_csv(path: Path, header, rows):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -75,6 +78,7 @@ def write_csv(path: Path, header, rows):
         w = csv.writer(f)
         w.writerow(header)
         w.writerows(rows)
+
 
 def main(images_dir: str, labels_dir: str, out_dir: str = "dataset_check_report"):
     images_dir = Path(images_dir)
@@ -129,27 +133,17 @@ def main(images_dir: str, labels_dir: str, out_dir: str = "dataset_check_report"
     out_dir.mkdir(exist_ok=True)
 
     write_list(out_dir / "orphan_labels.txt", orphan_label_paths)
-    write_csv(out_dir / "missing_labels.csv",
-              ["image_path", "suggested_label_path"],
-              missing_label_suggestions)
+    write_csv(out_dir / "missing_labels.csv", ["image_path", "suggested_label_path"], missing_label_suggestions)
 
-    write_csv(out_dir / "label_health.csv",
-              ["stem", "label_path", "status", "detail"],
-              label_health_rows)
+    write_csv(out_dir / "label_health.csv", ["stem", "label_path", "status", "detail"], label_health_rows)
 
     write_list(out_dir / "empty_labels.txt", empty_labels)
 
-    write_csv(out_dir / "bad_labels.csv",
-              ["stem", "label_path", "detail"],
-              bad_labels)
+    write_csv(out_dir / "bad_labels.csv", ["stem", "label_path", "detail"], bad_labels)
 
-    write_csv(out_dir / "duplicate_image_stems.csv",
-              ["stem", "image_path"],
-              dup_img_rows)
+    write_csv(out_dir / "duplicate_image_stems.csv", ["stem", "image_path"], dup_img_rows)
 
-    write_csv(out_dir / "duplicate_label_stems.csv",
-              ["stem", "label_path"],
-              dup_lbl_rows)
+    write_csv(out_dir / "duplicate_label_stems.csv", ["stem", "label_path"], dup_lbl_rows)
 
     # 控制台摘要
     print("[SUMMARY]")
@@ -164,6 +158,7 @@ def main(images_dir: str, labels_dir: str, out_dir: str = "dataset_check_report"
     print("duplicate_image_stems:", len(img_dups))
     print("duplicate_label_stems:", len(lbl_dups))
     print("\nReport saved to:", out_dir.resolve())
+
 
 if __name__ == "__main__":
     # ====== 你只需要改这里 ======

@@ -1,16 +1,20 @@
+from __future__ import annotations
+
 import os
+
 import cv2
+
 
 def extract_frames(
     video_path: str,
     out_dir: str,
-    mode: str = "every_n_frames",   # "every_n_frames" | "fps" | "timestamps"
-    every_n: int = 30,              # mode=every_n_frames 时：每 N 帧抽 1 张
-    target_fps: float = 2.0,        # mode=fps 时：每秒抽 target_fps 张
-    start_sec: float = 0.0,         # mode=timestamps 时：起始秒
-    end_sec: float = None,          # mode=timestamps 时：结束秒(None=到结尾)
-    jpg_quality: int = 95,          # 0-100
-    resize_to=None                  # 例如 (1280, 720) 或 None
+    mode: str = "every_n_frames",  # "every_n_frames" | "fps" | "timestamps"
+    every_n: int = 30,  # mode=every_n_frames 时：每 N 帧抽 1 张
+    target_fps: float = 2.0,  # mode=fps 时：每秒抽 target_fps 张
+    start_sec: float = 0.0,  # mode=timestamps 时：起始秒
+    end_sec: float | None = None,  # mode=timestamps 时：结束秒(None=到结尾)
+    jpg_quality: int = 95,  # 0-100
+    resize_to=None,  # 例如 (1280, 720) 或 None
 ):
     os.makedirs(out_dir, exist_ok=True)
 
@@ -33,7 +37,7 @@ def extract_frames(
     elif mode == "fps":
         if fps <= 0:
             raise RuntimeError("读不到视频 FPS，无法用 mode='fps'。请改用 every_n_frames。")
-        step = max(1, int(round(fps / max(0.0001, target_fps))))
+        step = max(1, round(fps / max(0.0001, target_fps)))
         frame_indices = None
         print(f"[INFO] mode=fps, target_fps={target_fps}, step={step} frames")
     elif mode == "timestamps":
@@ -59,9 +63,9 @@ def extract_frames(
 
         take = False
         if frame_indices is not None:
-            take = (idx in frame_indices)
+            take = idx in frame_indices
         else:
-            take = (idx % step == 0)
+            take = idx % step == 0
 
         if take:
             if resize_to is not None:
@@ -88,10 +92,7 @@ if __name__ == "__main__":
 
     # ✅ 示例 2：按“每秒 2 张”抽（推荐）
     extract_frames(
-        video_path=r"D:\ultralytics-main\ (1).mp4",
-        out_dir=r"D:\ultralytics-main\chouzheng",
-        mode="fps",
-        target_fps=2.0
+        video_path=r"D:\ultralytics-main\ (1).mp4", out_dir=r"D:\ultralytics-main\chouzheng", mode="fps", target_fps=2.0
     )
 
     # ✅ 示例 3：只抽 10s~20s 的所有帧（或配合 every_n 也行）
