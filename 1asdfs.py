@@ -1,7 +1,9 @@
-from ultralytics import YOLO
-import cv2
 import os
 from pathlib import Path
+
+import cv2
+
+from ultralytics import YOLO
 
 # ============ 配置区 ============
 MODEL_PATH = "output/runs/dianlan-zong/weights/best.pt"  # 模型路径
@@ -13,7 +15,7 @@ OUTPUT_DIR = "runs/detect/video_predict"  # 输出目录
 
 # ============ 路径检查 ============
 def check_files():
-    """检查模型和视频文件是否存在"""
+    """检查模型和视频文件是否存在."""
     if not os.path.exists(MODEL_PATH):
         raise FileNotFoundError(f"❌ 模型文件不存在: {MODEL_PATH}")
     if not os.path.exists(VIDEO_PATH):
@@ -42,7 +44,7 @@ def main():
     fps = int(cap.get(cv2.CAP_PROP_FPS))
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
-    print(f"📹 视频信息:")
+    print("📹 视频信息:")
     print(f"   - 分辨率: {original_width}x{original_height}")
     print(f"   - 帧率: {fps} FPS")
     print(f"   - 总帧数: {total_frames}")
@@ -52,7 +54,7 @@ def main():
     if SAVE_OUTPUT:
         Path(OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
         output_path = os.path.join(OUTPUT_DIR, f"detected_{Path(VIDEO_PATH).name}")
-        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+        fourcc = cv2.VideoWriter_fourcc(*"mp4v")
         out = cv2.VideoWriter(output_path, fourcc, fps, (original_width, original_height))
         print(f"💾 输出路径: {output_path}")
 
@@ -79,8 +81,15 @@ def main():
             print(f"⏳ 进度: {frame_count}/{total_frames} ({progress:.1f}%)")
 
         # 在画面上显示帧数
-        cv2.putText(annotated_frame, f"Frame: {frame_count}/{total_frames}",
-                    (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+        cv2.putText(
+            annotated_frame,
+            f"Frame: {frame_count}/{total_frames}",
+            (10, 30),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.7,
+            (0, 255, 0),
+            2,
+        )
 
         # 保存视频
         if SAVE_OUTPUT and out is not None:
@@ -93,7 +102,7 @@ def main():
             if key == 27:  # ESC 退出
                 print("⚠️ 用户中断检测")
                 break
-            elif key == ord('p'):  # P 暂停/继续
+            elif key == ord("p"):  # P 暂停/继续
                 cv2.waitKey(0)
 
     # 7. 释放资源

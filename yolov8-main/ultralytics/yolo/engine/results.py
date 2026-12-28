@@ -1,6 +1,6 @@
 # Ultralytics YOLO 🚀, GPL-3.0 license
 """
-Ultralytics Results, Boxes and Masks classes for handling inference results
+Ultralytics Results, Boxes and Masks classes for handling inference results.
 
 Usage: See https://docs.ultralytics.com/predict/
 """
@@ -18,8 +18,7 @@ from ultralytics.yolo.utils.plotting import Annotator, colors
 
 
 class Results:
-    """
-    A class for storing and manipulating inference results.
+    """A class for storing and manipulating inference results.
 
     Args:
         orig_img (numpy.ndarray): The original image as a numpy array.
@@ -48,7 +47,7 @@ class Results:
         self.probs = probs if probs is not None else None
         self.names = names
         self.path = path
-        self._keys = (k for k in ('boxes', 'masks', 'probs') if getattr(self, k) is not None)
+        self._keys = (k for k in ("boxes", "masks", "probs") if getattr(self, k) is not None)
 
     def pandas(self):
         pass
@@ -107,9 +106,8 @@ class Results:
         name = self.__class__.__name__
         raise AttributeError(f"'{name}' object has no attribute '{attr}'. See valid attributes below.\n{self.__doc__}")
 
-    def plot(self, show_conf=True, line_width=None, font_size=None, font='Arial.ttf', pil=False, example='abc'):
-        """
-        Plots the detection results on an input RGB image. Accepts a numpy array (cv2) or a PIL Image.
+    def plot(self, show_conf=True, line_width=None, font_size=None, font="Arial.ttf", pil=False, example="abc"):
+        """Plots the detection results on an input RGB image. Accepts a numpy array (cv2) or a PIL Image.
 
         Args:
             show_conf (bool): Whether to show the detection confidence score.
@@ -132,7 +130,7 @@ class Results:
             for d in reversed(boxes):
                 cls, conf = d.cls.squeeze(), d.conf.squeeze()
                 c = int(cls)
-                label = (f'{names[c]}' if names else f'{c}') + (f'{conf:.2f}' if show_conf else '')
+                label = (f"{names[c]}" if names else f"{c}") + (f"{conf:.2f}" if show_conf else "")
                 annotator.box_label(d.xyxy.squeeze(), label, color=colors(c, True))
 
         if masks is not None:
@@ -150,28 +148,24 @@ class Results:
 
 
 class Boxes:
-    """
-    A class for storing and manipulating detection boxes.
+    """A class for storing and manipulating detection boxes.
 
     Args:
-        boxes (torch.Tensor) or (numpy.ndarray): A tensor or numpy array containing the detection boxes,
-            with shape (num_boxes, 6). The last two columns should contain confidence and class values.
+        boxes (torch.Tensor) or (numpy.ndarray): A tensor or numpy array containing the detection boxes, with shape
+            (num_boxes, 6). The last two columns should contain confidence and class values.
         orig_shape (tuple): Original image size, in the format (height, width).
 
     Attributes:
-        boxes (torch.Tensor) or (numpy.ndarray): A tensor or numpy array containing the detection boxes,
-            with shape (num_boxes, 6).
+        boxes (torch.Tensor) or (numpy.ndarray): A tensor or numpy array containing the detection boxes, with shape
+            (num_boxes, 6).
         orig_shape (torch.Tensor) or (numpy.ndarray): Original image size, in the format (height, width).
         is_track (bool): True if the boxes also include track IDs, False otherwise.
-
-    Properties:
-        xyxy (torch.Tensor) or (numpy.ndarray): The boxes in xyxy format.
-        conf (torch.Tensor) or (numpy.ndarray): The confidence values of the boxes.
-        cls (torch.Tensor) or (numpy.ndarray): The class values of the boxes.
-        id (torch.Tensor) or (numpy.ndarray): The track IDs of the boxes (if available).
-        xywh (torch.Tensor) or (numpy.ndarray): The boxes in xywh format.
-        xyxyn (torch.Tensor) or (numpy.ndarray): The boxes in xyxy format normalized by original image size.
-        xywhn (torch.Tensor) or (numpy.ndarray): The boxes in xywh format normalized by original image size.
+        Properties: xyxy (torch.Tensor) or (numpy.ndarray): The boxes in xyxy format. conf (torch.Tensor) or
+            (numpy.ndarray): The confidence values of the boxes. cls (torch.Tensor) or (numpy.ndarray): The class values
+            of the boxes. id (torch.Tensor) or (numpy.ndarray): The track IDs of the boxes (if available). xywh
+            (torch.Tensor) or (numpy.ndarray): The boxes in xywh format. xyxyn (torch.Tensor) or (numpy.ndarray): The
+            boxes in xyxy format normalized by original image size. xywhn (torch.Tensor) or (numpy.ndarray): The boxes
+            in xywh format normalized by original image size.
         data (torch.Tensor): The raw bboxes tensor
 
     Methods:
@@ -186,12 +180,15 @@ class Boxes:
         if boxes.ndim == 1:
             boxes = boxes[None, :]
         n = boxes.shape[-1]
-        assert n in {6, 7}, f'expected `n` in [6, 7], but got {n}'  # xyxy, (track_id), conf, cls
+        assert n in {6, 7}, f"expected `n` in [6, 7], but got {n}"  # xyxy, (track_id), conf, cls
         # TODO
         self.is_track = n == 7
         self.boxes = boxes
-        self.orig_shape = torch.as_tensor(orig_shape, device=boxes.device) if isinstance(boxes, torch.Tensor) \
+        self.orig_shape = (
+            torch.as_tensor(orig_shape, device=boxes.device)
+            if isinstance(boxes, torch.Tensor)
             else np.asarray(orig_shape)
+        )
 
     @property
     def xyxy(self):
@@ -237,8 +234,8 @@ class Boxes:
         return Boxes(self.boxes.to(*args, **kwargs), self.orig_shape)
 
     def pandas(self):
-        LOGGER.info('results.pandas() method not yet implemented')
-        '''
+        LOGGER.info("results.pandas() method not yet implemented")
+        """
         new = copy(self)  # return copy
         ca = 'xmin', 'ymin', 'xmax', 'ymax', 'confidence', 'class', 'name'  # xyxy columns
         cb = 'xcenter', 'ycenter', 'width', 'height', 'confidence', 'class', 'name'  # xywh columns
@@ -246,7 +243,7 @@ class Boxes:
             a = [[x[:5] + [int(x[5]), self.names[int(x[5])]] for x in x.tolist()] for x in getattr(self, k)]  # update
             setattr(new, k, [pd.DataFrame(x, columns=c) for x in a])
         return new
-        '''
+        """
 
     @property
     def shape(self):
@@ -263,8 +260,12 @@ class Boxes:
         return self.boxes.__str__()
 
     def __repr__(self):
-        return (f'Ultralytics YOLO {self.__class__.__name__}\n' + f'type: {type(self.boxes)}\n' +
-                f'shape: {self.boxes.shape}\n' + f'dtype: {self.boxes.dtype}\n + {self.boxes.__repr__()}')
+        return (
+            f"Ultralytics YOLO {self.__class__.__name__}\n"
+            + f"type: {type(self.boxes)}\n"
+            + f"shape: {self.boxes.shape}\n"
+            + f"dtype: {self.boxes.dtype}\n + {self.boxes.__repr__()}"
+        )
 
     def __getitem__(self, idx):
         return Boxes(self.boxes[idx], self.orig_shape)
@@ -275,8 +276,7 @@ class Boxes:
 
 
 class Masks:
-    """
-    A class for storing and manipulating detection masks.
+    """A class for storing and manipulating detection masks.
 
     Args:
         masks (torch.Tensor): A tensor containing the detection masks, with shape (num_masks, height, width).
@@ -285,8 +285,7 @@ class Masks:
     Attributes:
         masks (torch.Tensor): A tensor containing the detection masks, with shape (num_masks, height, width).
         orig_shape (tuple): Original image size, in the format (height, width).
-
-    Properties:
+        Properties:
         segments (list): A list of segments which includes x, y, w, h, label, confidence, and mask of each detection.
 
     Methods:
@@ -310,7 +309,8 @@ class Masks:
     def segments(self):
         return [
             ops.scale_segments(self.masks.shape[1:], x, self.orig_shape, normalize=True)
-            for x in ops.masks2segments(self.masks)]
+            for x in ops.masks2segments(self.masks)
+        ]
 
     @property
     def shape(self):
@@ -339,8 +339,12 @@ class Masks:
         return self.masks.__str__()
 
     def __repr__(self):
-        return (f'Ultralytics YOLO {self.__class__.__name__}\n' + f'type: {type(self.masks)}\n' +
-                f'shape: {self.masks.shape}\n' + f'dtype: {self.masks.dtype}\n + {self.masks.__repr__()}')
+        return (
+            f"Ultralytics YOLO {self.__class__.__name__}\n"
+            + f"type: {type(self.masks)}\n"
+            + f"shape: {self.masks.shape}\n"
+            + f"dtype: {self.masks.dtype}\n + {self.masks.__repr__()}"
+        )
 
     def __getitem__(self, idx):
         return Masks(self.masks[idx], self.orig_shape)

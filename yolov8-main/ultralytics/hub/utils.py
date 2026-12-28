@@ -12,57 +12,75 @@ from random import random
 import requests
 from tqdm import tqdm
 
-from ultralytics.yolo.utils import (DEFAULT_CFG_DICT, ENVIRONMENT, LOGGER, ONLINE, RANK, SETTINGS, TESTS_RUNNING,
-                                    TQDM_BAR_FORMAT, TryExcept, __version__, colorstr, emojis, get_git_origin_url,
-                                    is_colab, is_git_dir, is_pip_package)
+from ultralytics.yolo.utils import (
+    DEFAULT_CFG_DICT,
+    ENVIRONMENT,
+    LOGGER,
+    ONLINE,
+    RANK,
+    SETTINGS,
+    TESTS_RUNNING,
+    TQDM_BAR_FORMAT,
+    TryExcept,
+    __version__,
+    colorstr,
+    emojis,
+    get_git_origin_url,
+    is_colab,
+    is_git_dir,
+    is_pip_package,
+)
 
-PREFIX = colorstr('Ultralytics HUB: ')
-HELP_MSG = 'If this issue persists please visit https://github.com/ultralytics/hub/issues for assistance.'
-HUB_API_ROOT = os.environ.get('ULTRALYTICS_HUB_API', 'https://api.ultralytics.com')
+PREFIX = colorstr("Ultralytics HUB: ")
+HELP_MSG = "If this issue persists please visit https://github.com/ultralytics/hub/issues for assistance."
+HUB_API_ROOT = os.environ.get("ULTRALYTICS_HUB_API", "https://api.ultralytics.com")
 
 
-def check_dataset_disk_space(url='https://ultralytics.com/assets/coco128.zip', sf=2.0):
+def check_dataset_disk_space(url="https://ultralytics.com/assets/coco128.zip", sf=2.0):
     # Check that url fits on disk with safety factor sf, i.e. require 2GB free if url size is 1GB with sf=2.0
     gib = 1 << 30  # bytes per GiB
-    data = int(requests.head(url).headers['Content-Length']) / gib  # dataset size (GB)
-    total, used, free = (x / gib for x in shutil.disk_usage('/'))  # bytes
-    LOGGER.info(f'{PREFIX}{data:.3f} GB dataset, {free:.1f}/{total:.1f} GB free disk space')
+    data = int(requests.head(url).headers["Content-Length"]) / gib  # dataset size (GB)
+    total, _used, free = (x / gib for x in shutil.disk_usage("/"))  # bytes
+    LOGGER.info(f"{PREFIX}{data:.3f} GB dataset, {free:.1f}/{total:.1f} GB free disk space")
     if data * sf < free:
         return True  # sufficient space
-    LOGGER.warning(f'{PREFIX}WARNING: Insufficient free disk space {free:.1f} GB < {data * sf:.3f} GB required, '
-                   f'training cancelled ❌. Please free {data * sf - free:.1f} GB additional disk space and try again.')
+    LOGGER.warning(
+        f"{PREFIX}WARNING: Insufficient free disk space {free:.1f} GB < {data * sf:.3f} GB required, "
+        f"training cancelled ❌. Please free {data * sf - free:.1f} GB additional disk space and try again."
+    )
     return False  # insufficient space
 
 
 def request_with_credentials(url: str) -> any:
-    """ Make an ajax request with cookies attached """
+    """Make an ajax request with cookies attached."""
     if not is_colab():
-        raise OSError('request_with_credentials() must run in a Colab environment')
-    from google.colab import output  # noqa
-    from IPython import display  # noqa
+        raise OSError("request_with_credentials() must run in a Colab environment")
+    from google.colab import output
+    from IPython import display
+
     display.display(
-        display.Javascript("""
-            window._hub_tmp = new Promise((resolve, reject) => {
+        display.Javascript(f"""
+            window._hub_tmp = new Promise((resolve, reject) => {{
                 const timeout = setTimeout(() => reject("Failed authenticating existing browser session"), 5000)
-                fetch("%s", {
+                fetch("{url}", {{
                     method: 'POST',
                     credentials: 'include'
-                })
+                }})
                     .then((response) => resolve(response.json()))
-                    .then((json) => {
+                    .then((json) => {{
                     clearTimeout(timeout);
-                    }).catch((err) => {
+                    }}).catch((err) => {{
                     clearTimeout(timeout);
                     reject(err);
-                });
-            });
-            """ % url))
-    return output.eval_js('_hub_tmp')
+                }});
+            }});
+            """)
+    )
+    return output.eval_js("_hub_tmp")
 
 
-def split_key(key=''):
-    """
-    Verify and split a 'api_key[sep]model_id' string, sep is one of '.' or '_'
+def split_key(key=""):
+    """Verify and split a 'api_key[sep]model_id' string, sep is one of '.' or '_'.
 
     Args:
         key (str): The model key to split. If not provided, the user will be prompted to enter it.
@@ -70,13 +88,12 @@ def split_key(key=''):
     Returns:
         Tuple[str, str]: A tuple containing the API key and model ID.
     """
-
     import getpass
 
-    error_string = emojis(f'{PREFIX}Invalid API key ⚠️\n')  # error string
+    error_string = emojis(f"{PREFIX}Invalid API key ⚠️\n")  # error string
     if not key:
-        key = getpass.getpass('Enter model key: ')
-    sep = '_' if '_' in key else '.' if '.' in key else None  # separator
+        key = getpass.getpass("Enter model key: ")
+    sep = "_" if "_" in key else "." if "." in key else None  # separator
     assert sep, error_string
     api_key, model_id = key.split(sep)
     assert len(api_key) and len(model_id), error_string
@@ -84,8 +101,7 @@ def split_key(key=''):
 
 
 def requests_with_progress(method, url, **kwargs):
-    """
-    Make an HTTP request using the specified method and URL, with an optional progress bar.
+    """Make an HTTP request using the specified method and URL, with an optional progress bar.
 
     Args:
         method (str): The HTTP method to use (e.g. 'GET', 'POST').
@@ -95,14 +111,13 @@ def requests_with_progress(method, url, **kwargs):
 
     Returns:
         requests.Response: The response from the HTTP request.
-
     """
-    progress = kwargs.pop('progress', False)
+    progress = kwargs.pop("progress", False)
     if not progress:
         return requests.request(method, url, **kwargs)
     response = requests.request(method, url, stream=True, **kwargs)
-    total = int(response.headers.get('content-length', 0))  # total size
-    pbar = tqdm(total=total, unit='B', unit_scale=True, unit_divisor=1024, bar_format=TQDM_BAR_FORMAT)
+    total = int(response.headers.get("content-length", 0))  # total size
+    pbar = tqdm(total=total, unit="B", unit_scale=True, unit_divisor=1024, bar_format=TQDM_BAR_FORMAT)
     for data in response.iter_content(chunk_size=1024):
         pbar.update(len(data))
     pbar.close()
@@ -110,8 +125,7 @@ def requests_with_progress(method, url, **kwargs):
 
 
 def smart_request(method, url, retry=3, timeout=30, thread=True, code=-1, verbose=True, progress=False, **kwargs):
-    """
-    Makes an HTTP request using the 'requests' library, with exponential backoff retries up to a specified timeout.
+    """Makes an HTTP request using the 'requests' library, with exponential backoff retries up to a specified timeout.
 
     Args:
         method (str): The HTTP method to use for the request. Choices are 'post' and 'get'.
@@ -126,7 +140,6 @@ def smart_request(method, url, retry=3, timeout=30, thread=True, code=-1, verbos
 
     Returns:
         requests.Response: The HTTP response object. If the request is executed in a separate thread, returns None.
-
     """
     retry_codes = (408, 500)  # retry only these codes
 
@@ -141,25 +154,27 @@ def smart_request(method, url, retry=3, timeout=30, thread=True, code=-1, verbos
             if r.status_code == 200:
                 break
             try:
-                m = r.json().get('message', 'No JSON message.')
+                m = r.json().get("message", "No JSON message.")
             except AttributeError:
-                m = 'Unable to read JSON.'
+                m = "Unable to read JSON."
             if i == 0:
                 if r.status_code in retry_codes:
-                    m += f' Retrying {retry}x for {timeout}s.' if retry else ''
+                    m += f" Retrying {retry}x for {timeout}s." if retry else ""
                 elif r.status_code == 429:  # rate limit
                     h = r.headers  # response headers
-                    m = f"Rate limit reached ({h['X-RateLimit-Remaining']}/{h['X-RateLimit-Limit']}). " \
+                    m = (
+                        f"Rate limit reached ({h['X-RateLimit-Remaining']}/{h['X-RateLimit-Limit']}). "
                         f"Please retry after {h['Retry-After']}s."
+                    )
                 if verbose:
-                    LOGGER.warning(f'{PREFIX}{m} {HELP_MSG} ({r.status_code} #{code})')
+                    LOGGER.warning(f"{PREFIX}{m} {HELP_MSG} ({r.status_code} #{code})")
                 if r.status_code not in retry_codes:
                     return r
-            time.sleep(2 ** i)  # exponential standoff
+            time.sleep(2**i)  # exponential standoff
         return r
 
     args = method, url
-    kwargs['progress'] = progress
+    kwargs["progress"] = progress
     if thread:
         threading.Thread(target=func, args=args, kwargs=kwargs, daemon=True).start()
     else:
@@ -167,29 +182,27 @@ def smart_request(method, url, retry=3, timeout=30, thread=True, code=-1, verbos
 
 
 class Traces:
-
     def __init__(self):
-        """
-        Initialize Traces for error tracking and reporting if tests are not currently running.
-        """
+        """Initialize Traces for error tracking and reporting if tests are not currently running."""
         self.rate_limit = 3.0  # rate limit (seconds)
         self.t = 0.0  # rate limit timer (seconds)
         self.metadata = {
-            'sys_argv_name': Path(sys.argv[0]).name,
-            'install': 'git' if is_git_dir() else 'pip' if is_pip_package() else 'other',
-            'python': platform.python_version(),
-            'release': __version__,
-            'environment': ENVIRONMENT}
-        self.enabled = \
-            SETTINGS['sync'] and \
-            RANK in {-1, 0} and \
-            not TESTS_RUNNING and \
-            ONLINE and \
-            (is_pip_package() or get_git_origin_url() == 'https://github.com/ultralytics/ultralytics.git')
+            "sys_argv_name": Path(sys.argv[0]).name,
+            "install": "git" if is_git_dir() else "pip" if is_pip_package() else "other",
+            "python": platform.python_version(),
+            "release": __version__,
+            "environment": ENVIRONMENT,
+        }
+        self.enabled = (
+            SETTINGS["sync"]
+            and RANK in {-1, 0}
+            and not TESTS_RUNNING
+            and ONLINE
+            and (is_pip_package() or get_git_origin_url() == "https://github.com/ultralytics/ultralytics.git")
+        )
 
     def __call__(self, cfg, all_keys=False, traces_sample_rate=1.0):
-        """
-       Sync traces data if enabled in the global settings
+        """Sync traces data if enabled in the global settings.
 
         Args:
             cfg (IterableSimpleNamespace): Configuration for the task and mode.
@@ -201,14 +214,16 @@ class Traces:
             self.t = t  # reset rate limit timer
             cfg = vars(cfg)  # convert type from IterableSimpleNamespace to dict
             if not all_keys:  # filter cfg
-                include_keys = {'task', 'mode'}  # always include
+                include_keys = {"task", "mode"}  # always include
                 cfg = {
                     k: (v.split(os.sep)[-1] if isinstance(v, str) and os.sep in v else v)
-                    for k, v in cfg.items() if v != DEFAULT_CFG_DICT.get(k, None) or k in include_keys}
-            trace = {'uuid': SETTINGS['uuid'], 'cfg': cfg, 'metadata': self.metadata}
+                    for k, v in cfg.items()
+                    if v != DEFAULT_CFG_DICT.get(k, None) or k in include_keys
+                }
+            trace = {"uuid": SETTINGS["uuid"], "cfg": cfg, "metadata": self.metadata}
 
             # Send a request to the HUB API to sync analytics
-            smart_request('post', f'{HUB_API_ROOT}/v1/usage/anonymous', json=trace, code=3, retry=0, verbose=False)
+            smart_request("post", f"{HUB_API_ROOT}/v1/usage/anonymous", json=trace, code=3, retry=0, verbose=False)
 
 
 # Run below code on hub/utils init -------------------------------------------------------------------------------------
