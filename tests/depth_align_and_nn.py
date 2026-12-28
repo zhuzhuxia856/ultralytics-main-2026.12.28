@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-# coding=utf-8
 
 from pathlib import Path
 
 import cv2
 import depthai as dai
 import numpy as np
+
 # from depthai_sdk import FPSHandler
 
 numClasses = 80
@@ -46,9 +46,10 @@ depthWeight = 0.6
 topLeft = dai.Point2f(0.4, 0.4)
 bottomRight = dai.Point2f(0.6, 0.6)
 
+
 def updateBlendWeights(percent_rgb):
     """
-    Update the rgb and depth weights used to blend depth/rgb image
+    Update the rgb and depth weights used to blend depth/rgb image.
 
     @param[in] percent_rgb The rgb weight expressed as a percentage (0..100)
     """
@@ -98,7 +99,7 @@ def create_pipeline(device):
     # This value was used during calibration
     try:
         calibData = device.readCalibration2()
-        lensPosition = calibData.getLensPosition(dai.CameraBoardSocket.RGB)
+        calibData.getLensPosition(dai.CameraBoardSocket.RGB)
         # if lensPosition:
         #     camRgb.initialControl.setManualFocus(lensPosition)
     except:
@@ -162,17 +163,15 @@ def create_pipeline(device):
 
 
 def check_input(roi, frame, DELTA=5):
-    """
-    Check if input is ROI or point. If point, convert to ROI
-    """
+    """Check if input is ROI or point. If point, convert to ROI."""
     # Limit the point so ROI won't be outside the frame
     if len(roi) == 2:
         if len(roi[0]) == 2:
-            roi = np.array(roi) + [[-DELTA, -DELTA], [DELTA, DELTA]]
+            roi = [*np.array(roi), [-DELTA, -DELTA], [DELTA, DELTA]]
         else:
-            roi = np.array([roi, roi]) + [[-DELTA, -DELTA], [DELTA, DELTA]]
+            roi = [*np.array([roi, roi]), [-DELTA, -DELTA], [DELTA, DELTA]]
     elif len(roi) == 4:
-        roi = np.array(roi) + [[-DELTA, -DELTA], [DELTA, DELTA]]
+        roi = [*np.array(roi), [-DELTA, -DELTA], [DELTA, DELTA]]
 
     roi.clip([DELTA, DELTA], [frame.shape[1] - DELTA, frame.shape[0] - DELTA])
 
@@ -185,7 +184,6 @@ def click_and_crop(event, x, y, flags, param):
     # if the left mouse button was clicked, record the starting
     # (x, y) coordinates and indicate that cropping is being
     # performed
-    crop1 = False
     if event == cv2.EVENT_LBUTTONDOWN:
         refPt = [(x, y)]
     # check to see if the left mouse button was released
@@ -195,7 +193,7 @@ def click_and_crop(event, x, y, flags, param):
         refPt.append((x, y))
         refPt = np.array(refPt)
         click_roi = np.array([np.min(refPt, axis=0), np.max(refPt, axis=0)])
-        crop1 = True
+
 
 # def click_and_crop2(event, x, y, flags, param):
 #     # grab references to the global variables
@@ -212,7 +210,6 @@ def click_and_crop(event, x, y, flags, param):
 #         refPt2.append((x, y))
 #         refPt2 = np.array(refPt2)
 #         click_roi2 = np.array([np.min(refPt2, axis=0), np.max(refPt2, axis=0)])
-
 
 
 def run():
@@ -257,9 +254,8 @@ def run():
         detectQueue = device.getOutputQueue(name="detections")
 
         def frameNorm(frame, bbox):
-            """
-            nn data, being the bounding box locations, are in <0..1> range
-            - they need to be normalized with frame width/height
+            """Nn data, being the bounding box locations, are in <0..1> range - they need to be normalized with frame
+            width/height.
             """
             normVals = np.full(len(bbox), frame.shape[0])
             normVals[::2] = frame.shape[1]
@@ -276,11 +272,7 @@ def run():
                 4,
                 cv2.LINE_AA,
             )
-            cv2.putText(
-                frame, text, org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA
-            )
-
-
+            cv2.putText(frame, text, org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
 
         def drawDetection(frame, detections):
             i = 0
@@ -304,12 +296,8 @@ def run():
                     f"ID:{i + 1}",
                     (bbox[0] + 10, bbox[1] - 10),
                 )
-                cv2.rectangle(
-                    frame, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 0, 0), 4
-                )
-                cv2.rectangle(
-                    frame, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 0, 255), 1
-                )
+                cv2.rectangle(frame, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 0, 0), 4)
+                cv2.rectangle(frame, (bbox[0], bbox[1]), (bbox[2], bbox[3]), (0, 0, 255), 1)
                 if hasattr(detection, "boundingBoxMapping"):
                     drawText(
                         frame,
@@ -401,19 +389,19 @@ def run():
                 # Need to have both frames in BGR format before blending
                 if len(frameDisp.shape) < 3:
                     frameDisp = cv2.cvtColor(frameDisp, cv2.COLOR_GRAY2BGR)
-                blended = cv2.addWeighted(
-                    frameRgb, rgbWeight, frameDisp, depthWeight, 0
-                )
+                blended = cv2.addWeighted(frameRgb, rgbWeight, frameDisp, depthWeight, 0)
 
                 drawDetection(blended, detections)
                 drawSpatialLocations(blended, depthDatas)
 
-
                 if click_roi is not None:
-                    [topLeft.x, topLeft.y], [
-                        bottomRight.x,
-                        bottomRight.y,
-                    ] = check_input(click_roi, blended)
+                    (
+                        [topLeft.x, topLeft.y],
+                        [
+                            bottomRight.x,
+                            bottomRight.y,
+                        ],
+                    ) = check_input(click_roi, blended)
                     click_roi = None
                     newConfig = True
 
@@ -440,37 +428,32 @@ def run():
                     topLeft.y += stepSize
                     bottomRight.y += stepSize
                     newConfig = True
-            elif key == ord("d"):
-                if bottomRight.x + stepSize <= 1:
-                    topLeft.x += stepSize
-                    bottomRight.x += stepSize
-                    newConfig = True
+            elif key == ord("d") and bottomRight.x + stepSize <= 1:
+                topLeft.x += stepSize
+                bottomRight.x += stepSize
+                newConfig = True
 
             if newConfig:
                 config = dai.SpatialLocationCalculatorConfigData()
                 config.depthThresholds.lowerThreshold = 100
                 config.depthThresholds.upperThreshold = 10000
                 config.roi = dai.Rect(topLeft, bottomRight)
-                config.calculationAlgorithm = (
-                    dai.SpatialLocationCalculatorAlgorithm.AVERAGE
-                )
+                config.calculationAlgorithm = dai.SpatialLocationCalculatorAlgorithm.AVERAGE
                 cfg = dai.SpatialLocationCalculatorConfig()
                 cfg.addROI(config)
                 spatialCalcConfigInQueue.send(cfg)
                 newConfig = False
 
+
 # def send(send_data):
-#     if (ser.isOpen()):
-#         ser.write(send_data.encode('utf-8'))  # 编码
+#     if (set.isOpen()):
+#         set.write(send_data.encode('utf-8'))  # 编码
 #         print("发送成功", send_data)
 #     else:
 #         print("发送失败！")
 
 
 if __name__ == "__main__":
-
     refPt = None
     click_roi = None
     run()
-
-
